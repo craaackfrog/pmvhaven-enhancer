@@ -913,7 +913,7 @@
       h.dataset.tip = t;
       h.setAttribute('aria-label', t);
     });
-    tipHide();
+    DS.hideTip();
   }
 
   /** Private-note editor: a styled card. Opened by holding a favorite's name. */
@@ -991,50 +991,7 @@
   }
 
   /** Shared tooltip. Any element with data-tip shows it after 400ms of mouse hover or on keyboard focus. */
-  let tipEl = null;
-  let tipAnchor = null;
-  let tipTimer = null;
-
-  function tipShow(anchor) {
-    const text = anchor.dataset.tip;
-    if (!text || !anchor.isConnected) return;
-    if (!tipEl) {
-      tipEl = document.createElement('div');
-      tipEl.id = 'pmv-tip';
-      tipEl.setAttribute('aria-hidden', 'true');
-    }
-    document.documentElement.appendChild(tipEl);
-    tipEl.textContent = text;
-    const r = anchor.getBoundingClientRect();
-    const x = r.left + r.width / 2 - tipEl.offsetWidth / 2;
-    const above = r.top - tipEl.offsetHeight - 8;
-    tipEl.style.left = Math.max(8, Math.min(x, document.documentElement.clientWidth - tipEl.offsetWidth - 8)) + 'px';
-    tipEl.style.top = (above >= 8 ? above : r.bottom + 8) + 'px';
-    tipEl.classList.add('show');
-  }
-
-  function tipHide() {
-    clearTimeout(tipTimer);
-    if (tipEl) tipEl.classList.remove('show');
-    tipAnchor = null;
-  }
-
-  function bindTooltips() {
-    const aim = (e) => {
-      const a = e.target && e.target.closest ? e.target.closest('[data-tip]') : null;
-      if (a === tipAnchor) return;
-      tipHide();
-      if (!a) return;
-      tipAnchor = a;
-      tipTimer = setTimeout(() => tipShow(a), 400);
-    };
-    document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') aim(e); }, true);
-    document.documentElement.addEventListener('pointerleave', tipHide);
-    document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('[data-tip]:focus-visible')) aim(e); }, true);
-    document.addEventListener('focusout', tipHide, true);
-    ['pointerdown', 'keydown', 'scroll'].forEach(t => window.addEventListener(t, tipHide, { capture: true, passive: true }));
-  }
-  bindTooltips();
+  DS.bindTips('data-tip');
 
   function bindLongPress(el, fn, ms = 600) {
     let timer = null;

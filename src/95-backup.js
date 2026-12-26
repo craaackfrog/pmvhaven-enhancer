@@ -133,6 +133,8 @@
     }
 
     if (typing) return;
+    // The palette has its own handlers for these
+    if (palIsOpen() && ['Escape', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
 
     const k = e.key.toLowerCase();
 

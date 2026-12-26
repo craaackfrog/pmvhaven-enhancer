@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PMVHaven Enhancer
 // @namespace    pmvhaven-enhancer
-// @version      4.10.2
+// @version      4.10.3
 // @description  PMVHaven layout, player, search, X-Ray, metronome, session goals, tap-to-BPM
 // @author       crackfrog
 // @match        https://pmvhaven.com/*
@@ -22,8 +22,209 @@
 (function () {
   'use strict';
 
-  const VERSION = '4.10.2';
+  const VERSION = '4.10.3';
 
+// enhancer-ui 0.2.0 sha256:449d58024e480ca1d09bcb9e0444a9a5b77d718b9ffb9f198c073283992c9717 Generated file: edit the enhancer-ui repo instead.
+const DS = (() => {
+const VERSION = '0.2.0';
+const CSS = `
+:root {
+  /* User settings. Set them from JS: root.style.setProperty('--ds-accent', value) */
+  --ds-accent: #f97316;              /* presets: #f97316 #ff24af #22d3ee #a78bfa */
+  --ds-on-accent: #111;
+  --ds-font: system-ui, sans-serif;  /* always keep the fallbacks */
+  --ds-mo: 1;                        /* motion multiplier: 100 / speed percent (200% speed = .5) */
+  --ds-blur: 12px;
+
+  /* Accent surfaces: always derived, never typed by hand */
+  --ds-accent-soft: color-mix(in srgb, var(--ds-accent) 14%, transparent);  /* current page, drop target */
+  --ds-accent-sel: color-mix(in srgb, var(--ds-accent) 22%, transparent);   /* selected row, switch on, chip on */
+  --ds-accent-line: color-mix(in srgb, var(--ds-accent) 60%, transparent);  /* border of anything "on" */
+
+  /* Neutrals */
+  --ds-bg-input: #0f0f14;
+  --ds-bg-0: #0f0f0f;
+  --ds-bg-1: #161616;
+  --ds-bg-2: #1a1a1a;
+  --ds-bg-3: #262626;
+  --ds-bg-media: #0a0a0c;
+  --ds-bg-dialog: #17171d;
+  --ds-line-1: #2a2a2a;
+  --ds-line-2: #333;
+  --ds-line-3: #3a3a3a;
+  --ds-line-glass: rgba(255, 255, 255, .10);
+  --ds-line-glass-strong: rgba(255, 255, 255, .14);
+  --ds-text-0: #fff;
+  --ds-text-1: #ddd;
+  --ds-text-2: #bbb;
+  --ds-text-3: #9a9aa6;
+  --ds-text-4: #888;
+  --ds-text-5: #666;
+
+  /* White veils: fills that sit on glass or on the page */
+  --ds-veil-1: rgba(255, 255, 255, .04);  /* card, tile */
+  --ds-veil-2: rgba(255, 255, 255, .08);  /* hover, quiet pill */
+  --ds-veil-3: rgba(255, 255, 255, .12);  /* bar track */
+
+  /* Glass surfaces */
+  --ds-glass-panel: rgba(18, 18, 18, .97);  /* command palette */
+  --ds-glass-menu: rgba(18, 18, 22, .96);   /* dropdowns */
+  --ds-glass-card: rgba(18, 18, 22, .78);   /* detail card, sidebar */
+  --ds-glass-bar: rgba(24, 24, 28, .78);    /* sticky search bar */
+  --ds-glass-btn: rgba(16, 16, 19, .85);    /* round buttons over media */
+  --ds-glass-tip: rgba(20, 20, 26, .97);    /* tooltip */
+
+  /* Semantic */
+  --ds-pink: #f472b6;                       /* favorites only */
+  --ds-pink-tint: rgba(236, 72, 153, .20);
+  --ds-gold: #facc15;                       /* the "+1" next to a star */
+  --ds-error-bg: #7f1d1d;
+  --ds-error-line: #ef4444;
+  --ds-error-icon: #fecaca;
+  --ds-error-text: #fca5a5;                 /* inline error text */
+
+  /* Category colors: only for content types, only through --tc (see .ds-tag) */
+  --ds-cat-1: #ffdf80;
+  --ds-cat-2: #ff99c7;
+  --ds-cat-3: #d258ff;
+  --ds-cat-4: #4aff26;
+  --ds-cat-5: #ff9000;
+  --ds-cat-6: #ff3b3b;
+
+  /* Radius */
+  --ds-r-pill: 999px;
+  --ds-r-card: 20px;    /* floating detail card, dropdown under the search bar */
+  --ds-r-sheet: 18px;   /* bottom sheets, top corners only */
+  --ds-r-box: 16px;     /* media stage, menus, sidebar, page cards, dialog */
+  --ds-r-panel: 14px;   /* command palette, inner cards */
+  --ds-r-lg: 12px;      /* thumbnails, toasts, text fields */
+  --ds-r-md: 10px;      /* menu items, tooltips, bar rows */
+  --ds-r-sm: 8px;       /* buttons, icon boxes, sidebar rows */
+  --ds-r-key: 6px;      /* keyboard keys */
+
+  /* Elevation */
+  --ds-shadow-panel: 0 24px 64px rgba(0, 0, 0, .8);
+  --ds-shadow-media: 0 0 0 1px rgba(255, 255, 255, .14), 0 32px 80px rgba(0, 0, 0, .65);
+  --ds-shadow-card: 0 8px 24px rgba(0, 0, 0, .5), 0 24px 60px rgba(0, 0, 0, .5);
+  --ds-shadow-bar: 0 12px 40px rgba(0, 0, 0, .5);
+  --ds-shadow-tip: 0 8px 24px rgba(0, 0, 0, .5);
+
+  /* Motion: one easing, five durations */
+  --ds-ease: cubic-bezier(.16, 1, .3, 1);
+  --ds-t-tap: calc(120ms * var(--ds-mo));
+  --ds-t-hover: calc(180ms * var(--ds-mo));
+  --ds-t-enter: calc(300ms * var(--ds-mo));
+  --ds-t-move: calc(450ms * var(--ds-mo));
+  --ds-t-celebrate: calc(700ms * var(--ds-mo));
+
+  /* Density */
+  --ds-row-h: 56px;
+  --ds-head-h: 26px;
+  --ds-btn-h: 34px;
+  --ds-tile-w: 190px;
+  --ds-card-w: min(400px, 92vw);
+  --ds-card-gap: 16px;
+
+  /* Layers */
+  --ds-z-top: 2147483647;
+}
+/* .ds-root goes on the outermost element of each piece of UI. */
+.ds-root, .ds-root * { font-family: var(--ds-font) !important; box-sizing: border-box; }
+.ds-root :focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 2px; }
+
+/* Reduced motion: the system preference, or .ds-reduce-motion on the html element. */
+@media (prefers-reduced-motion: reduce) {
+  .ds-root, .ds-root * { transition: none !important; animation: none !important; }
+}
+.ds-reduce-motion .ds-root, .ds-reduce-motion .ds-root * { transition: none !important; animation: none !important; }
+/* Key cap, and the footer of a panel: groups of keys, each followed by what they do. */
+.ds-kbd {
+  display: inline-grid; place-items: center; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--ds-r-key);
+  background: var(--ds-bg-3); border: 1px solid var(--ds-line-2); border-bottom-width: 2px; color: var(--ds-text-1); font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1;
+}
+.ds-panel-foot {
+  flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px;
+  border-top: 1px solid var(--ds-line-1); font-size: 12px; color: var(--ds-text-4);
+}
+.ds-hints { display: inline-flex; align-items: center; gap: 14px; }
+.ds-hint { display: inline-flex; align-items: center; gap: 6px; }
+/* Tooltip: one shared element. [popover] beats the browser's own popover styles. */
+.ds-tip, .ds-tip[popover] {
+  position: fixed; inset: auto; z-index: var(--ds-z-top); box-sizing: border-box; width: max-content; max-width: 240px; height: auto; margin: 0; padding: 7px 11px;
+  border-radius: var(--ds-r-md); background: var(--ds-glass-tip); border: 1px solid var(--ds-line-glass); box-shadow: var(--ds-shadow-tip);
+  color: var(--ds-text-0); font-size: 12.5px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere;
+  pointer-events: none; visibility: hidden; opacity: 0; transition: opacity var(--ds-t-hover);
+}
+.ds-tip.show { visibility: visible; opacity: 1; }
+`;
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+// Fills a .ds-panel-foot. Each side is a list of [keys, label], such as [['Esc'], 'Close'].
+function footer(node, left, right) {
+  const side = (hints) => {
+    const group = el('span', 'ds-hints');
+    hints.forEach(([keys, label]) => {
+      const hint = el('span', 'ds-hint');
+      keys.forEach((k) => hint.appendChild(el('kbd', 'ds-kbd', k)));
+      hint.append(label);
+      group.appendChild(hint);
+    });
+    return group;
+  };
+  node.replaceChildren(side(left), side(right));
+}
+const TIP = { node: null, host: null, timer: 0 };
+
+function hideTip() {
+  clearTimeout(TIP.timer);
+  TIP.host = null;
+  if (!TIP.node) return;
+  TIP.node.classList.remove('show');
+  if (TIP.node.hidePopover) { try { TIP.node.hidePopover(); } catch (e) { /* already closed */ } }
+}
+
+function showTip(host, attr) {
+  const text = host.getAttribute(attr);
+  if (!text || !host.isConnected) return;
+  if (!TIP.node) {
+    TIP.node = el('div', 'ds-tip ds-root');
+    TIP.node.setAttribute('popover', 'manual');
+    TIP.node.setAttribute('aria-hidden', 'true'); // the control has its own label
+  }
+  const n = TIP.node;
+  if (!n.isConnected) document.body.appendChild(n);
+  n.textContent = text;
+  // The top layer keeps it above everything, also when a video is full screen.
+  if (n.showPopover) { try { n.showPopover(); } catch (e) { /* older browser: the z-index has to do */ } }
+  const r = host.getBoundingClientRect(), width = document.documentElement.clientWidth;
+  const above = r.top - n.offsetHeight - 8;
+  n.style.left = Math.max(8, Math.min(r.left + r.width / 2 - n.offsetWidth / 2, width - n.offsetWidth - 8)) + 'px';
+  n.style.top = (above >= 8 ? above : r.bottom + 8) + 'px';
+  n.classList.add('show');
+}
+
+// Shows the text of the attribute after 400ms of mouse hover or keyboard focus. Call it once; not for touch layouts.
+function bindTips(attr) {
+  const aim = (target) => {
+    const host = target && target.closest ? target.closest('[' + attr + ']') : null;
+    if (host === TIP.host) return;
+    hideTip();
+    if (!host) return;
+    TIP.host = host;
+    TIP.timer = setTimeout(() => showTip(host, attr), 400);
+  };
+  document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') aim(e.target); }, true);
+  document.documentElement.addEventListener('pointerleave', hideTip);
+  document.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches('[' + attr + ']:focus-visible')) aim(e.target); }, true);
+  document.addEventListener('focusout', hideTip, true);
+  ['pointerdown', 'keydown', 'scroll'].forEach((t) => window.addEventListener(t, hideTip, { capture: true, passive: true }));
+}
+return { VERSION, CSS, el, footer, bindTips, hideTip };
+})();
   const defaults = {
     hideLeftSidebar: false,
     hideRightColumn: false,
@@ -216,27 +417,28 @@
   // ---------------------------------------------------------------------------
   const STATIC_CSS = `
     :root {
-      /* Design System v2 tokens (ds-tokens.css, with the pmv prefix) */
-      --pmv-accent-soft: color-mix(in srgb, var(--pmv-accent) 14%, transparent);
-      --pmv-accent-sel: color-mix(in srgb, var(--pmv-accent) 22%, transparent);
-      --pmv-accent-line: color-mix(in srgb, var(--pmv-accent) 60%, transparent);
-      --pmv-on-accent: #111;
-      --pmv-bg-input: #0f0f14; --pmv-bg-1: #161616; --pmv-bg-2: #1a1a1a; --pmv-bg-3: #262626;
-      --pmv-bg-media: #0a0a0c; --pmv-bg-dialog: #17171d;
-      --pmv-line-1: #2a2a2a; --pmv-line-2: #333; --pmv-line-3: #3a3a3a;
-      --pmv-line-glass: rgba(255, 255, 255, .10); --pmv-line-glass-strong: rgba(255, 255, 255, .14);
-      --pmv-text-0: #fff; --pmv-text-1: #ddd; --pmv-text-2: #bbb; --pmv-text-3: #9a9aa6; --pmv-text-4: #888; --pmv-text-5: #666;
-      --pmv-veil-1: rgba(255, 255, 255, .04); --pmv-veil-2: rgba(255, 255, 255, .08); --pmv-veil-3: rgba(255, 255, 255, .12);
-      --pmv-glass-panel: rgba(18, 18, 18, .97); --pmv-glass-menu: rgba(18, 18, 22, .96); --pmv-glass-btn: rgba(16, 16, 19, .85);
-      --pmv-glass-tip: rgba(20, 20, 26, .97); --pmv-glass-bar: rgba(14, 14, 17, .72); --pmv-glass-toast: rgba(15, 15, 15, .8);
+      /* The old names of the shared tokens. The values live in 02-enhancer-ui.js; the few left here exist only in this script. */
+      --pmv-accent: var(--ds-accent); --pmv-font: var(--ds-font); --pmv-search-blur: var(--ds-blur);
+      --pmv-accent-soft: var(--ds-accent-soft);
+      --pmv-accent-sel: var(--ds-accent-sel);
+      --pmv-accent-line: var(--ds-accent-line);
+      --pmv-on-accent: var(--ds-on-accent);
+      --pmv-bg-input: var(--ds-bg-input); --pmv-bg-1: var(--ds-bg-1); --pmv-bg-2: var(--ds-bg-2); --pmv-bg-3: var(--ds-bg-3);
+      --pmv-bg-media: var(--ds-bg-media); --pmv-bg-dialog: var(--ds-bg-dialog);
+      --pmv-line-1: var(--ds-line-1); --pmv-line-2: var(--ds-line-2); --pmv-line-3: var(--ds-line-3);
+      --pmv-line-glass: var(--ds-line-glass); --pmv-line-glass-strong: var(--ds-line-glass-strong);
+      --pmv-text-0: var(--ds-text-0); --pmv-text-1: var(--ds-text-1); --pmv-text-2: var(--ds-text-2); --pmv-text-3: var(--ds-text-3); --pmv-text-4: var(--ds-text-4); --pmv-text-5: var(--ds-text-5);
+      --pmv-veil-1: var(--ds-veil-1); --pmv-veil-2: var(--ds-veil-2); --pmv-veil-3: var(--ds-veil-3);
+      --pmv-glass-panel: var(--ds-glass-panel); --pmv-glass-menu: var(--ds-glass-menu); --pmv-glass-btn: var(--ds-glass-btn);
+      --pmv-glass-tip: var(--ds-glass-tip); --pmv-glass-bar: rgba(14, 14, 17, .72); --pmv-glass-toast: rgba(15, 15, 15, .8);
       --pmv-blur-bar: blur(16px) saturate(140%);
-      --pmv-pink: #f472b6; --pmv-pink-tint: rgba(236, 72, 153, .20);
-      --pmv-error-bg: #7f1d1d; --pmv-error-line: #ef4444; --pmv-error-icon: #fecaca; --pmv-error-text: #fca5a5;
-      --pmv-cat-model: #ffdf80; --pmv-cat-music: #4aff26; --pmv-cat-tag: #ff9000;
-      --pmv-shadow-panel: 0 24px 64px rgba(0, 0, 0, .8); --pmv-shadow-media: 0 32px 80px rgba(0, 0, 0, .65);
-      --pmv-shadow-tip: 0 8px 24px rgba(0, 0, 0, .5);
-      --pmv-ease: cubic-bezier(.16, 1, .3, 1);
-      --pmv-t-tap: 120ms; --pmv-t-hover: 180ms; --pmv-t-enter: 300ms; --pmv-t-move: 450ms;
+      --pmv-pink: var(--ds-pink); --pmv-pink-tint: var(--ds-pink-tint);
+      --pmv-error-bg: var(--ds-error-bg); --pmv-error-line: var(--ds-error-line); --pmv-error-icon: var(--ds-error-icon); --pmv-error-text: var(--ds-error-text);
+      --pmv-cat-model: var(--ds-cat-1); --pmv-cat-music: var(--ds-cat-4); --pmv-cat-tag: var(--ds-cat-5);
+      --pmv-shadow-panel: var(--ds-shadow-panel); --pmv-shadow-media: 0 32px 80px rgba(0, 0, 0, .65);
+      --pmv-shadow-tip: var(--ds-shadow-tip);
+      --pmv-ease: var(--ds-ease);
+      --pmv-t-tap: var(--ds-t-tap); --pmv-t-hover: var(--ds-t-hover); --pmv-t-enter: var(--ds-t-enter); --pmv-t-move: var(--ds-t-move);
     }
 
     /* Global Motion Design (explicit properties, not "all") */
@@ -387,7 +589,7 @@
     .pmv-keys-group { margin-top: 14px; }
     .pmv-keys-group .pmv-section-title { margin-bottom: 8px; }
     .pmv-keys-row { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
-    .pmv-keys-row kbd { font-family: inherit; display: inline-grid; place-items: center; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 6px; background: var(--pmv-bg-3); border: 1px solid var(--pmv-line-2); border-bottom-width: 2px; color: var(--pmv-text-1); font-size: 11px; font-weight: 600; line-height: 1; min-width: 36px; }
+    .pmv-keys-row .ds-kbd { min-width: 36px; }
     @keyframes pmv-fade { from { opacity: 0; } }
     @keyframes pmv-pop { from { opacity: 0; transform: scale(.96) translateY(6px); } }
 
@@ -773,10 +975,6 @@
     }
     #pmv-float-search .pmv-pal-bigav img { width: 100%; height: 100%; object-fit: cover; }
     #pmv-float-search .pmv-pal-hint { margin-top: 8px; font-size: 13px; color: var(--pmv-text-3); line-height: 1.55; }
-    #pmv-float-search .pmv-pal-foot { flex: none; box-sizing: border-box; border-top: 1px solid var(--pmv-line-1); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; font-size: 12px; color: var(--pmv-text-4); }
-    #pmv-float-search .pmv-pal-fl { color: inherit; }
-    #pmv-float-search .pmv-pal-fl, #pmv-float-search .pmv-pal-fr { display: inline-flex; align-items: center; gap: 6px; }
-    #pmv-float-search .pmv-pal-fl kbd:nth-of-type(3) { margin-left: 8px; }
     #pmv-float-search .pmv-pal-frow { padding: 12px 0; border-bottom: 1px solid var(--pmv-line-1); display: flex; flex-direction: column; gap: 10px; }
     #pmv-float-search .pmv-pal-frow.cur { background: var(--pmv-accent-soft); margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 10px; border-bottom-color: transparent; }
     #pmv-float-search .pmv-pal-frow.cur .pmv-pal-frow-l { color: #fff; }
@@ -1376,8 +1574,6 @@
     #pmv-note-editor .pmv-ne-btn:hover { border-color: var(--pmv-accent); color: #fff; }
     #pmv-note-editor .pmv-ne-btn.primary:hover { filter: brightness(1.1); color: var(--pmv-on-accent); }
     #pmv-note-editor .pmv-ne-btn:active { transform: scale(.97); }
-    #pmv-tip { position: fixed; z-index: 2147483647; width: max-content; max-width: 240px; box-sizing: border-box; padding: 7px 11px; border-radius: 10px; background: var(--pmv-glass-tip); border: 1px solid var(--pmv-line-glass); box-shadow: var(--pmv-shadow-tip); color: #fff; font-size: 12.5px; font-weight: 500; line-height: 1.35; word-break: break-word; pointer-events: none; opacity: 0; transition: opacity var(--pmv-t-hover); font-family: var(--pmv-font) !important; }
-    #pmv-tip.show { opacity: 1; }
     .pmv-fav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
     .pmv-fav-card { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); min-width: 0; }
     .pmv-fav-photo { width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; overflow: hidden; background: linear-gradient(160deg,#5b4a78,#2a2038); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 26px; color: rgba(255,255,255,.5); }
@@ -1471,7 +1667,7 @@
     }
   `;
 
-  GM_addStyle(STATIC_CSS);
+  GM_addStyle(DS.CSS + STATIC_CSS);
 
   // ---------------------------------------------------------------------------
   // Helpers
@@ -1975,8 +2171,8 @@
     if (s.goonMode && s.theaterMode) s.theaterMode = false;
 
     // CSS variables (single source of truth; the static stylesheet only references them)
-    root.style.setProperty('--pmv-font', cssFont(s.fontFamily));
-    root.style.setProperty('--pmv-accent', s.accentColor);
+    root.style.setProperty('--ds-font', cssFont(s.fontFamily));
+    root.style.setProperty('--ds-accent', s.accentColor);
     root.style.setProperty('--pmv-amb-spread', `${s.ambientSpread}%`);
     root.style.setProperty('--pmv-amb-blur', `${s.ambientBlur}px`);
     root.style.setProperty('--pmv-amb-bright', s.ambientBrightness);
@@ -1989,7 +2185,7 @@
     root.style.setProperty('--pmv-toast-goon-offset', `${s.toastGoonOffset}px`);
     root.style.setProperty('--pmv-pl-width', `${s.plWidth}px`);
     root.style.setProperty('--pmv-pl-goon-offset', `${s.plGoonOffset}px`);
-    root.style.setProperty('--pmv-search-blur', `${s.searchBgBlur}px`);
+    root.style.setProperty('--ds-blur', `${s.searchBgBlur}px`);
 
     const cols = Number(s.gridColumns) || 0;
     if (cols > 0) {
@@ -2008,6 +2204,7 @@
     root.classList.toggle('pmv-goon-mode', goon);
     root.classList.toggle('pmv-both-hidden', bothSidebarsHidden());
     root.classList.toggle('pmv-reduce-motion', !!s.reducedMotion);
+    root.classList.toggle('ds-reduce-motion', !!s.reducedMotion);
 
     // Per-button goon toggles
     for (const [key, suffix] of Object.entries(BTN_TOGGLES)) {
@@ -3110,7 +3307,7 @@
       h.dataset.tip = t;
       h.setAttribute('aria-label', t);
     });
-    tipHide();
+    DS.hideTip();
   }
 
   /** Private-note editor: a styled card. Opened by holding a favorite's name. */
@@ -3188,50 +3385,7 @@
   }
 
   /** Shared tooltip. Any element with data-tip shows it after 400ms of mouse hover or on keyboard focus. */
-  let tipEl = null;
-  let tipAnchor = null;
-  let tipTimer = null;
-
-  function tipShow(anchor) {
-    const text = anchor.dataset.tip;
-    if (!text || !anchor.isConnected) return;
-    if (!tipEl) {
-      tipEl = document.createElement('div');
-      tipEl.id = 'pmv-tip';
-      tipEl.setAttribute('aria-hidden', 'true');
-    }
-    document.documentElement.appendChild(tipEl);
-    tipEl.textContent = text;
-    const r = anchor.getBoundingClientRect();
-    const x = r.left + r.width / 2 - tipEl.offsetWidth / 2;
-    const above = r.top - tipEl.offsetHeight - 8;
-    tipEl.style.left = Math.max(8, Math.min(x, document.documentElement.clientWidth - tipEl.offsetWidth - 8)) + 'px';
-    tipEl.style.top = (above >= 8 ? above : r.bottom + 8) + 'px';
-    tipEl.classList.add('show');
-  }
-
-  function tipHide() {
-    clearTimeout(tipTimer);
-    if (tipEl) tipEl.classList.remove('show');
-    tipAnchor = null;
-  }
-
-  function bindTooltips() {
-    const aim = (e) => {
-      const a = e.target && e.target.closest ? e.target.closest('[data-tip]') : null;
-      if (a === tipAnchor) return;
-      tipHide();
-      if (!a) return;
-      tipAnchor = a;
-      tipTimer = setTimeout(() => tipShow(a), 400);
-    };
-    document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') aim(e); }, true);
-    document.documentElement.addEventListener('pointerleave', tipHide);
-    document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('[data-tip]:focus-visible')) aim(e); }, true);
-    document.addEventListener('focusout', tipHide, true);
-    ['pointerdown', 'keydown', 'scroll'].forEach(t => window.addEventListener(t, tipHide, { capture: true, passive: true }));
-  }
-  bindTooltips();
+  DS.bindTips('data-tip');
 
   function bindLongPress(el, fn, ms = 600) {
     let timer = null;
@@ -6965,6 +7119,8 @@
     });
     PAL.list.scrollTop = keepSel ? scroll : 0;
     palSelect(PAL.index, false);
+    // Redrawing the control that was just clicked drops the focus; keys belong in the search field
+    if (palIsOpen() && document.activeElement === document.body) PAL.input.focus();
   }
 
   function palSelect(i, scrollIntoView) {
@@ -7524,14 +7680,10 @@
   function palFoot(r) {
     const f = PAL.foot;
     if (!f) return;
-    f.textContent = '';
-    const left = palEl('span', 'pmv-pal-fl');
-    left.append(palEl('kbd', '', '↑'), palEl('kbd', '', '↓'), 'Move');
     const label = r && !r.skip ? palActLabel(r) : '';
-    if (label) left.append(palEl('kbd', '', 'Enter'), label);
-    const right = palEl('span', 'pmv-pal-fr');
-    right.append(palEl('kbd', '', 'Esc'), 'Close');
-    f.append(left, right);
+    const left = [[['↑', '↓'], 'Move']];
+    if (label) left.push([['Enter'], label]);
+    DS.footer(f, left, [[['Esc'], 'Close']]);
   }
 
   function palModeUi(p) {
@@ -7763,6 +7915,35 @@
 
   // ---- Shell ----------------------------------------------------------------
 
+  function palEscape() {
+    // Nested views first → clear query/mode → close palette
+    if (PAL.settingsView || PAL.view) {
+      PAL.settingsView = null;
+      PAL.view = null;
+      palRender(false);
+    } else if (PAL.openFlyoutId) {
+      PAL.openFlyoutId = null;
+      palRender(true);
+    } else if (PAL.modelView || PAL.historyView || PAL.watchLaterView || PAL.favoritesView || PAL.musicView || PAL.tagView) {
+      PAL.modelView = null;
+      PAL.historyView = false;
+      PAL.watchLaterView = false;
+      PAL.favoritesView = false;
+      PAL.musicView = null;
+      PAL.tagView = null;
+      PAL.mode = '';
+      PAL.input.value = '';
+      palOnInput();
+    } else if (PAL.input.value || PAL.mode || palFiltersActive()) {
+      PAL.input.value = '';
+      PAL.mode = '';
+      if (palFiltersActive()) palClearFilters();
+      palOnInput();
+    } else {
+      closeFloatSearch();
+    }
+  }
+
   function ensureFloatSearch() {
     if (document.getElementById('pmv-float-search-backdrop')) return;
 
@@ -7790,7 +7971,7 @@
         <div class="pmv-pal-list" id="pmv-pal-list" role="listbox"></div>
         <div class="pmv-pal-detail" id="pmv-pal-detail"></div>
       </div>
-      <div class="pmv-pal-foot" id="pmv-pal-foot"></div>`;
+      <div class="ds-panel-foot" id="pmv-pal-foot"></div>`;
     backdrop.appendChild(box);
     document.body.appendChild(backdrop);
 
@@ -7814,6 +7995,18 @@
       e.preventDefault();
       e.stopPropagation();
       palStep(e.key === 'ArrowDown' ? 1 : -1);
+    }, true);
+
+    // Escape works from anywhere in the palette too
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.target === PAL.input || !backdrop.classList.contains('open')) return;
+      if (document.querySelector('#pmv-nat-edit, #pmv-note-editor.open')) return; // an editor on top of the palette
+      if (e.target !== document.body && !backdrop.contains(e.target)) return;
+      if (e.target.matches('textarea, select, input:not([type="range"])')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      palEscape();
+      if (backdrop.classList.contains('open')) PAL.input.focus();
     }, true);
 
     PAL.input.addEventListener('input', () => {
@@ -7847,32 +8040,7 @@
       } else if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        // Nested views first → clear query/mode → close palette
-        if (PAL.settingsView || PAL.view) {
-          PAL.settingsView = null;
-          PAL.view = null;
-          palRender(false);
-        } else if (PAL.openFlyoutId) {
-          PAL.openFlyoutId = null;
-          palRender(true);
-        } else if (PAL.modelView || PAL.historyView || PAL.watchLaterView || PAL.favoritesView || PAL.musicView || PAL.tagView) {
-          PAL.modelView = null;
-          PAL.historyView = false;
-          PAL.watchLaterView = false;
-          PAL.favoritesView = false;
-          PAL.musicView = null;
-          PAL.tagView = null;
-          PAL.mode = '';
-          PAL.input.value = '';
-          palOnInput();
-        } else if (PAL.input.value || PAL.mode || palFiltersActive()) {
-          PAL.input.value = '';
-          PAL.mode = '';
-          if (palFiltersActive()) palClearFilters();
-          palOnInput();
-        } else {
-          closeFloatSearch();
-        }
+        palEscape();
       } else if (e.key === 'Backspace' && !PAL.input.value) {
         if (PAL.settingsView || PAL.view) {
           e.preventDefault();
@@ -8170,7 +8338,7 @@
       ${HOTKEY_HELP.map(([group, rows]) => `
         <div class="pmv-keys-group">
           <div class="pmv-section-title">${group}</div>
-          ${rows.map(([k, d]) => `<div class="pmv-keys-row"><kbd>${k}</kbd><span>${d}</span></div>`).join('')}
+          ${rows.map(([k, d]) => `<div class="pmv-keys-row"><kbd class="ds-kbd">${k}</kbd><span>${d}</span></div>`).join('')}
         </div>`).join('')}
     </div>`;
     el.addEventListener('click', (e) => { if (e.target === el) toggleHotkeyHelp(); });
@@ -8370,6 +8538,8 @@
     }
 
     if (typing) return;
+    // The palette has its own handlers for these
+    if (palIsOpen() && ['Escape', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
 
     const k = e.key.toLowerCase();
 

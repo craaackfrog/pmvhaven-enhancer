@@ -204,8 +204,8 @@
     if (s.goonMode && s.theaterMode) s.theaterMode = false;
 
     // CSS variables (single source of truth; the static stylesheet only references them)
-    root.style.setProperty('--pmv-font', cssFont(s.fontFamily));
-    root.style.setProperty('--pmv-accent', s.accentColor);
+    root.style.setProperty('--ds-font', cssFont(s.fontFamily));
+    root.style.setProperty('--ds-accent', s.accentColor);
     root.style.setProperty('--pmv-amb-spread', `${s.ambientSpread}%`);
     root.style.setProperty('--pmv-amb-blur', `${s.ambientBlur}px`);
     root.style.setProperty('--pmv-amb-bright', s.ambientBrightness);
@@ -218,7 +218,7 @@
     root.style.setProperty('--pmv-toast-goon-offset', `${s.toastGoonOffset}px`);
     root.style.setProperty('--pmv-pl-width', `${s.plWidth}px`);
     root.style.setProperty('--pmv-pl-goon-offset', `${s.plGoonOffset}px`);
-    root.style.setProperty('--pmv-search-blur', `${s.searchBgBlur}px`);
+    root.style.setProperty('--ds-blur', `${s.searchBgBlur}px`);
 
     const cols = Number(s.gridColumns) || 0;
     if (cols > 0) {
@@ -237,6 +237,7 @@
     root.classList.toggle('pmv-goon-mode', goon);
     root.classList.toggle('pmv-both-hidden', bothSidebarsHidden());
     root.classList.toggle('pmv-reduce-motion', !!s.reducedMotion);
+    root.classList.toggle('ds-reduce-motion', !!s.reducedMotion);
 
     // Per-button goon toggles
     for (const [key, suffix] of Object.entries(BTN_TOGGLES)) {

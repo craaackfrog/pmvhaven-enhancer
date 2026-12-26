@@ -287,6 +287,8 @@
     });
     PAL.list.scrollTop = keepSel ? scroll : 0;
     palSelect(PAL.index, false);
+    // Redrawing the control that was just clicked drops the focus; keys belong in the search field
+    if (palIsOpen() && document.activeElement === document.body) PAL.input.focus();
   }
 
   function palSelect(i, scrollIntoView) {

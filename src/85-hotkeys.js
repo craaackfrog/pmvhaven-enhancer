@@ -93,7 +93,7 @@
       ${HOTKEY_HELP.map(([group, rows]) => `
         <div class="pmv-keys-group">
           <div class="pmv-section-title">${group}</div>
-          ${rows.map(([k, d]) => `<div class="pmv-keys-row"><kbd>${k}</kbd><span>${d}</span></div>`).join('')}
+          ${rows.map(([k, d]) => `<div class="pmv-keys-row"><kbd class="ds-kbd">${k}</kbd><span>${d}</span></div>`).join('')}
         </div>`).join('')}
     </div>`;
     el.addEventListener('click', (e) => { if (e.target === el) toggleHotkeyHelp(); });

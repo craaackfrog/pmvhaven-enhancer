@@ -3,14 +3,10 @@
   function palFoot(r) {
     const f = PAL.foot;
     if (!f) return;
-    f.textContent = '';
-    const left = palEl('span', 'pmv-pal-fl');
-    left.append(palEl('kbd', '', '↑'), palEl('kbd', '', '↓'), 'Move');
     const label = r && !r.skip ? palActLabel(r) : '';
-    if (label) left.append(palEl('kbd', '', 'Enter'), label);
-    const right = palEl('span', 'pmv-pal-fr');
-    right.append(palEl('kbd', '', 'Esc'), 'Close');
-    f.append(left, right);
+    const left = [[['↑', '↓'], 'Move']];
+    if (label) left.push([['Enter'], label]);
+    DS.footer(f, left, [[['Esc'], 'Close']]);
   }
 
   function palModeUi(p) {
@@ -242,6 +238,35 @@
 
   // ---- Shell ----------------------------------------------------------------
 
+  function palEscape() {
+    // Nested views first → clear query/mode → close palette
+    if (PAL.settingsView || PAL.view) {
+      PAL.settingsView = null;
+      PAL.view = null;
+      palRender(false);
+    } else if (PAL.openFlyoutId) {
+      PAL.openFlyoutId = null;
+      palRender(true);
+    } else if (PAL.modelView || PAL.historyView || PAL.watchLaterView || PAL.favoritesView || PAL.musicView || PAL.tagView) {
+      PAL.modelView = null;
+      PAL.historyView = false;
+      PAL.watchLaterView = false;
+      PAL.favoritesView = false;
+      PAL.musicView = null;
+      PAL.tagView = null;
+      PAL.mode = '';
+      PAL.input.value = '';
+      palOnInput();
+    } else if (PAL.input.value || PAL.mode || palFiltersActive()) {
+      PAL.input.value = '';
+      PAL.mode = '';
+      if (palFiltersActive()) palClearFilters();
+      palOnInput();
+    } else {
+      closeFloatSearch();
+    }
+  }
+
   function ensureFloatSearch() {
     if (document.getElementById('pmv-float-search-backdrop')) return;
 
@@ -269,7 +294,7 @@
         <div class="pmv-pal-list" id="pmv-pal-list" role="listbox"></div>
         <div class="pmv-pal-detail" id="pmv-pal-detail"></div>
       </div>
-      <div class="pmv-pal-foot" id="pmv-pal-foot"></div>`;
+      <div class="ds-panel-foot" id="pmv-pal-foot"></div>`;
     backdrop.appendChild(box);
     document.body.appendChild(backdrop);
 
@@ -293,6 +318,18 @@
       e.preventDefault();
       e.stopPropagation();
       palStep(e.key === 'ArrowDown' ? 1 : -1);
+    }, true);
+
+    // Escape works from anywhere in the palette too
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.target === PAL.input || !backdrop.classList.contains('open')) return;
+      if (document.querySelector('#pmv-nat-edit, #pmv-note-editor.open')) return; // an editor on top of the palette
+      if (e.target !== document.body && !backdrop.contains(e.target)) return;
+      if (e.target.matches('textarea, select, input:not([type="range"])')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      palEscape();
+      if (backdrop.classList.contains('open')) PAL.input.focus();
     }, true);
 
     PAL.input.addEventListener('input', () => {
@@ -326,32 +363,7 @@
       } else if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        // Nested views first → clear query/mode → close palette
-        if (PAL.settingsView || PAL.view) {
-          PAL.settingsView = null;
-          PAL.view = null;
-          palRender(false);
-        } else if (PAL.openFlyoutId) {
-          PAL.openFlyoutId = null;
-          palRender(true);
-        } else if (PAL.modelView || PAL.historyView || PAL.watchLaterView || PAL.favoritesView || PAL.musicView || PAL.tagView) {
-          PAL.modelView = null;
-          PAL.historyView = false;
-          PAL.watchLaterView = false;
-          PAL.favoritesView = false;
-          PAL.musicView = null;
-          PAL.tagView = null;
-          PAL.mode = '';
-          PAL.input.value = '';
-          palOnInput();
-        } else if (PAL.input.value || PAL.mode || palFiltersActive()) {
-          PAL.input.value = '';
-          PAL.mode = '';
-          if (palFiltersActive()) palClearFilters();
-          palOnInput();
-        } else {
-          closeFloatSearch();
-        }
+        palEscape();
       } else if (e.key === 'Backspace' && !PAL.input.value) {
         if (PAL.settingsView || PAL.view) {
           e.preventDefault();

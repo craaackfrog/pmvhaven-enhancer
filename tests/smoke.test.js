@@ -32,10 +32,25 @@ let failed = 0; const ok = (pass, name) => { if (!pass) failed++; console.log((p
   await page.waitForTimeout(400);
   ok(await toggle.getAttribute('aria-checked') === 'true', 'a switch turns on');
   ok(await page.locator('#pmv-toast.show').count() === 1, 'a toast confirms it');
-  await page.locator('#pmv-search-input').focus(); // a click on a switch takes the focus out of the field
-  for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
+  ok(await page.locator('#pmv-pal-foot .ds-kbd').first().evaluate((n) => { const c = getComputedStyle(n); return c.height === '20px' && c.borderRadius === '6px'; }), 'the footer uses the shared key caps');
+
+  ok(await page.evaluate(() => document.activeElement.id === 'pmv-search-input'), 'the search field has the focus after a click on a switch');
+  await page.locator('#pmv-pal-detail').click({ position: { x: 5, y: 5 } });
+  await page.evaluate(() => document.activeElement.blur());
+  for (let i = 0; i < 2; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(100); }
   await page.waitForTimeout(400);
-  ok(await page.locator('#pmv-float-search-backdrop.open').count() === 0, 'Escape closes the palette');
+  ok(await page.locator('#pmv-float-search-backdrop.open').count() === 0, 'Escape closes the palette when the search field has no focus');
+
+  const tip = () => page.evaluate(() => { const t = document.querySelector('.ds-tip.show'); return t && getComputedStyle(t).visibility === 'visible' ? t.textContent : null; });
+  await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<button data-tip="Hello" style="position:fixed;left:300px;top:300px">x</button>'); });
+  await page.mouse.move(306, 306);
+  await page.waitForTimeout(150);
+  ok(await tip() === null, 'no tooltip before the delay');
+  await page.waitForTimeout(500);
+  ok(await tip() === 'Hello', 'a tooltip shows on hover');
+  await page.mouse.move(600, 600);
+  await page.waitForTimeout(100);
+  ok(await tip() === null, 'the tooltip leaves with the pointer');
   ok(!errors.length, 'no page errors ' + errors.join(' | '));
   await browser.close();
   process.exitCode = failed ? 1 : 0;

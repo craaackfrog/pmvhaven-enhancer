@@ -3,27 +3,28 @@
   // ---------------------------------------------------------------------------
   const STATIC_CSS = `
     :root {
-      /* Design System v2 tokens (ds-tokens.css, with the pmv prefix) */
-      --pmv-accent-soft: color-mix(in srgb, var(--pmv-accent) 14%, transparent);
-      --pmv-accent-sel: color-mix(in srgb, var(--pmv-accent) 22%, transparent);
-      --pmv-accent-line: color-mix(in srgb, var(--pmv-accent) 60%, transparent);
-      --pmv-on-accent: #111;
-      --pmv-bg-input: #0f0f14; --pmv-bg-1: #161616; --pmv-bg-2: #1a1a1a; --pmv-bg-3: #262626;
-      --pmv-bg-media: #0a0a0c; --pmv-bg-dialog: #17171d;
-      --pmv-line-1: #2a2a2a; --pmv-line-2: #333; --pmv-line-3: #3a3a3a;
-      --pmv-line-glass: rgba(255, 255, 255, .10); --pmv-line-glass-strong: rgba(255, 255, 255, .14);
-      --pmv-text-0: #fff; --pmv-text-1: #ddd; --pmv-text-2: #bbb; --pmv-text-3: #9a9aa6; --pmv-text-4: #888; --pmv-text-5: #666;
-      --pmv-veil-1: rgba(255, 255, 255, .04); --pmv-veil-2: rgba(255, 255, 255, .08); --pmv-veil-3: rgba(255, 255, 255, .12);
-      --pmv-glass-panel: rgba(18, 18, 18, .97); --pmv-glass-menu: rgba(18, 18, 22, .96); --pmv-glass-btn: rgba(16, 16, 19, .85);
-      --pmv-glass-tip: rgba(20, 20, 26, .97); --pmv-glass-bar: rgba(14, 14, 17, .72); --pmv-glass-toast: rgba(15, 15, 15, .8);
+      /* The old names of the shared tokens. The values live in 02-enhancer-ui.js; the few left here exist only in this script. */
+      --pmv-accent: var(--ds-accent); --pmv-font: var(--ds-font); --pmv-search-blur: var(--ds-blur);
+      --pmv-accent-soft: var(--ds-accent-soft);
+      --pmv-accent-sel: var(--ds-accent-sel);
+      --pmv-accent-line: var(--ds-accent-line);
+      --pmv-on-accent: var(--ds-on-accent);
+      --pmv-bg-input: var(--ds-bg-input); --pmv-bg-1: var(--ds-bg-1); --pmv-bg-2: var(--ds-bg-2); --pmv-bg-3: var(--ds-bg-3);
+      --pmv-bg-media: var(--ds-bg-media); --pmv-bg-dialog: var(--ds-bg-dialog);
+      --pmv-line-1: var(--ds-line-1); --pmv-line-2: var(--ds-line-2); --pmv-line-3: var(--ds-line-3);
+      --pmv-line-glass: var(--ds-line-glass); --pmv-line-glass-strong: var(--ds-line-glass-strong);
+      --pmv-text-0: var(--ds-text-0); --pmv-text-1: var(--ds-text-1); --pmv-text-2: var(--ds-text-2); --pmv-text-3: var(--ds-text-3); --pmv-text-4: var(--ds-text-4); --pmv-text-5: var(--ds-text-5);
+      --pmv-veil-1: var(--ds-veil-1); --pmv-veil-2: var(--ds-veil-2); --pmv-veil-3: var(--ds-veil-3);
+      --pmv-glass-panel: var(--ds-glass-panel); --pmv-glass-menu: var(--ds-glass-menu); --pmv-glass-btn: var(--ds-glass-btn);
+      --pmv-glass-tip: var(--ds-glass-tip); --pmv-glass-bar: rgba(14, 14, 17, .72); --pmv-glass-toast: rgba(15, 15, 15, .8);
       --pmv-blur-bar: blur(16px) saturate(140%);
-      --pmv-pink: #f472b6; --pmv-pink-tint: rgba(236, 72, 153, .20);
-      --pmv-error-bg: #7f1d1d; --pmv-error-line: #ef4444; --pmv-error-icon: #fecaca; --pmv-error-text: #fca5a5;
-      --pmv-cat-model: #ffdf80; --pmv-cat-music: #4aff26; --pmv-cat-tag: #ff9000;
-      --pmv-shadow-panel: 0 24px 64px rgba(0, 0, 0, .8); --pmv-shadow-media: 0 32px 80px rgba(0, 0, 0, .65);
-      --pmv-shadow-tip: 0 8px 24px rgba(0, 0, 0, .5);
-      --pmv-ease: cubic-bezier(.16, 1, .3, 1);
-      --pmv-t-tap: 120ms; --pmv-t-hover: 180ms; --pmv-t-enter: 300ms; --pmv-t-move: 450ms;
+      --pmv-pink: var(--ds-pink); --pmv-pink-tint: var(--ds-pink-tint);
+      --pmv-error-bg: var(--ds-error-bg); --pmv-error-line: var(--ds-error-line); --pmv-error-icon: var(--ds-error-icon); --pmv-error-text: var(--ds-error-text);
+      --pmv-cat-model: var(--ds-cat-1); --pmv-cat-music: var(--ds-cat-4); --pmv-cat-tag: var(--ds-cat-5);
+      --pmv-shadow-panel: var(--ds-shadow-panel); --pmv-shadow-media: 0 32px 80px rgba(0, 0, 0, .65);
+      --pmv-shadow-tip: var(--ds-shadow-tip);
+      --pmv-ease: var(--ds-ease);
+      --pmv-t-tap: var(--ds-t-tap); --pmv-t-hover: var(--ds-t-hover); --pmv-t-enter: var(--ds-t-enter); --pmv-t-move: var(--ds-t-move);
     }
 
     /* Global Motion Design (explicit properties, not "all") */
@@ -174,7 +175,7 @@
     .pmv-keys-group { margin-top: 14px; }
     .pmv-keys-group .pmv-section-title { margin-bottom: 8px; }
     .pmv-keys-row { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
-    .pmv-keys-row kbd { font-family: inherit; display: inline-grid; place-items: center; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 6px; background: var(--pmv-bg-3); border: 1px solid var(--pmv-line-2); border-bottom-width: 2px; color: var(--pmv-text-1); font-size: 11px; font-weight: 600; line-height: 1; min-width: 36px; }
+    .pmv-keys-row .ds-kbd { min-width: 36px; }
     @keyframes pmv-fade { from { opacity: 0; } }
     @keyframes pmv-pop { from { opacity: 0; transform: scale(.96) translateY(6px); } }
 
@@ -560,10 +561,6 @@
     }
     #pmv-float-search .pmv-pal-bigav img { width: 100%; height: 100%; object-fit: cover; }
     #pmv-float-search .pmv-pal-hint { margin-top: 8px; font-size: 13px; color: var(--pmv-text-3); line-height: 1.55; }
-    #pmv-float-search .pmv-pal-foot { flex: none; box-sizing: border-box; border-top: 1px solid var(--pmv-line-1); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; font-size: 12px; color: var(--pmv-text-4); }
-    #pmv-float-search .pmv-pal-fl { color: inherit; }
-    #pmv-float-search .pmv-pal-fl, #pmv-float-search .pmv-pal-fr { display: inline-flex; align-items: center; gap: 6px; }
-    #pmv-float-search .pmv-pal-fl kbd:nth-of-type(3) { margin-left: 8px; }
     #pmv-float-search .pmv-pal-frow { padding: 12px 0; border-bottom: 1px solid var(--pmv-line-1); display: flex; flex-direction: column; gap: 10px; }
     #pmv-float-search .pmv-pal-frow.cur { background: var(--pmv-accent-soft); margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 10px; border-bottom-color: transparent; }
     #pmv-float-search .pmv-pal-frow.cur .pmv-pal-frow-l { color: #fff; }
@@ -1163,8 +1160,6 @@
     #pmv-note-editor .pmv-ne-btn:hover { border-color: var(--pmv-accent); color: #fff; }
     #pmv-note-editor .pmv-ne-btn.primary:hover { filter: brightness(1.1); color: var(--pmv-on-accent); }
     #pmv-note-editor .pmv-ne-btn:active { transform: scale(.97); }
-    #pmv-tip { position: fixed; z-index: 2147483647; width: max-content; max-width: 240px; box-sizing: border-box; padding: 7px 11px; border-radius: 10px; background: var(--pmv-glass-tip); border: 1px solid var(--pmv-line-glass); box-shadow: var(--pmv-shadow-tip); color: #fff; font-size: 12.5px; font-weight: 500; line-height: 1.35; word-break: break-word; pointer-events: none; opacity: 0; transition: opacity var(--pmv-t-hover); font-family: var(--pmv-font) !important; }
-    #pmv-tip.show { opacity: 1; }
     .pmv-fav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
     .pmv-fav-card { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); min-width: 0; }
     .pmv-fav-photo { width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; overflow: hidden; background: linear-gradient(160deg,#5b4a78,#2a2038); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 26px; color: rgba(255,255,255,.5); }
@@ -1258,5 +1253,5 @@
     }
   `;
 
-  GM_addStyle(STATIC_CSS);
+  GM_addStyle(DS.CSS + STATIC_CSS);
 
