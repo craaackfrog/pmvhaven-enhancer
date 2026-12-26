@@ -1,11 +1,13 @@
 // ==UserScript==
 // @name         PMVHaven Enhancer
 // @namespace    pmvhaven-enhancer
-// @version      4.10.1
+// @version      4.10.2
 // @description  PMVHaven layout, player, search, X-Ray, metronome, session goals, tap-to-BPM
 // @author       crackfrog
 // @match        https://pmvhaven.com/*
 // @match        https://*.pmvhaven.com/*
+// @updateURL    https://raw.githubusercontent.com/craaackfrog/pmvhaven-enhancer/main/pmvhaven-enhancer.user.js
+// @downloadURL  https://raw.githubusercontent.com/craaackfrog/pmvhaven-enhancer/main/pmvhaven-enhancer.user.js
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=pmvhaven.com
 // @grant        GM_addStyle
 // @grant        GM_getValue
@@ -20,7 +22,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '4.10.1';
+  const VERSION = '4.10.2';
 
   const defaults = {
     hideLeftSidebar: false,
