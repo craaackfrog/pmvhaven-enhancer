@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PMVHaven Enhancer
 // @namespace    pmvhaven-enhancer
-// @version      4.10.0
+// @version      4.10.1
 // @description  PMVHaven layout, player, search, X-Ray, metronome, session goals, tap-to-BPM
 // @author       crackfrog
 // @match        https://pmvhaven.com/*
@@ -20,7 +20,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '4.10.0';
+  const VERSION = '4.10.1';
 
   const defaults = {
     hideLeftSidebar: false,
@@ -580,7 +580,7 @@
       overflow: visible !important;
     }
 
-    html.pmv-goon-mode #pmv-goon-actions-host > button {
+    html.pmv-goon-mode #pmv-goon-actions-host > :is(button, a) {
       background: var(--pmv-glass-btn) !important;
       border: 1px solid var(--pmv-line-glass-strong) !important;
       border-radius: 999px !important;
@@ -591,11 +591,11 @@
       opacity: 1 !important;
       pointer-events: auto !important;
     }
-    html.pmv-goon-mode #pmv-goon-actions-host > button:hover {
+    html.pmv-goon-mode #pmv-goon-actions-host > :is(button, a):hover {
       border-color: var(--pmv-accent) !important;
       color: #fff !important;
     }
-    html.pmv-goon-mode #pmv-goon-actions-host > button:active { transform: scale(.97) !important; }
+    html.pmv-goon-mode #pmv-goon-actions-host > :is(button, a):active { transform: scale(.97) !important; }
 
     /* Goon action bar auto-hide */
     html.pmv-goon-mode.pmv-goon-autohide #pmv-goon-actions-host {
