@@ -286,7 +286,7 @@
         if (it.t === 'act') return it.run();
         // text and color: the detail pane holds the editor
         palDetail(r);
-        { const inp = PAL.detail.querySelector('.pmv-pal-frow.cur .pmv-pal-edit-input'); if (inp) inp.focus(); }
+        { const inp = PAL.detail.querySelector('.pmv-pal-edit-input'); if (inp) inp.focus(); }
         return;
       }
       case 'video': return palGo(palVideoUrl(r.v));

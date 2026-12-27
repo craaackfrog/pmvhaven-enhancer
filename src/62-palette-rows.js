@@ -25,7 +25,7 @@
   }
 
   function palKey(r) {
-    if (r.t === 'set') return 'set:' + r.item.k;
+    if (r.t === 'set') return 'set:' + (r.item.k || r.item.label);
     if (r.t === 'video') return 'video:' + (r.v && r.v._id);
     if (r.t === 'more') return 'more:' + r.kind;
     return r.t + ':' + (r.name || r.tag || r.q || r.label || r.url || r.title || '');
@@ -327,7 +327,7 @@
     if (only === 'cmd' && (PAL.settingsView || PAL.view)) {
       const sec = PAL.view ? palSectionById(PAL.view) : palSectionById(PAL.settingsView);
       if (sec) {
-        out.push({ t: 'back', label: PAL.view ? 'Back' : 'All settings' });
+        out.push({ t: 'back', label: 'Back' });
         const items = sec.items.filter(i => !q || i.label.toLowerCase().includes(q));
         group(sec.title, items.map(i => palSetRow(i, sec.id)));
         return out;
@@ -556,7 +556,7 @@
       case 'sec': return 'Open';
       case 'view': return 'Open';
       case 'back': return 'Back';
-      case 'set': return r.item.t === 'bool' ? 'Toggle' : (r.item.t === 'range' || r.item.t === 'enum') ? 'Adjust' : r.item.t === 'act' ? 'Run' : 'Edit';
+      case 'set': return r.item.t === 'bool' ? 'Toggle' : (r.item.t === 'range' || r.item.t === 'enum') ? 'Adjust' : r.item.t === 'act' ? 'Run' : r.item.t === 'info' ? '' : 'Edit';
       case 'recent': case 'search': return 'Search in palette';
       default: return '';
     }

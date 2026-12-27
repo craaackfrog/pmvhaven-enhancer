@@ -68,6 +68,35 @@ let failed = 0; const ok = (pass, name) => { if (!pass) failed++; console.log((p
   ok(await tones() === '', 'then nothing plays');
   await page.waitForTimeout(400);
 
+  // Settings: one row per setting, and the pane shows only the selected one
+  await page.keyboard.press('Shift+Space');
+  await page.waitForTimeout(300);
+  await page.keyboard.type('>');
+  await page.waitForTimeout(300);
+  const row = (name) => page.locator('.pmv-pal-row', { hasText: name }).first(), pane = () => page.locator('#pmv-pal-detail .pmv-pal-title').textContent();
+  const open = async (name) => { const r = row(name); await r.click(); if (await r.count() && await page.locator('.pmv-pal-row.sel', { hasText: name }).count()) await r.click(); await page.waitForTimeout(200); };
+  await open('Metronome & session');
+  ok(await page.locator('#pmv-pal-chip').textContent() === 'Metronome & session', 'the chip names the open section');
+  ok(await pane() === 'Back', 'the section opens on Back');
+  await row('Tempo').click();
+  await page.waitForTimeout(150);
+  ok(await pane() === 'Tempo' && await page.locator('#pmv-pal-detail input[type=range]').count() === 1, 'a setting shows its own slider and no other');
+  const value = () => row('Tempo').locator('.pmv-pal-state').textContent(), before = await value();
+  await page.keyboard.press('ArrowRight');
+  const slider = await page.locator('#pmv-pal-detail input[type=range]').boundingBox(), stepped = await value();
+  await page.mouse.click(slider.x + slider.width * 0.9, slider.y + slider.height / 2);
+  await page.waitForTimeout(150);
+  ok(before !== stepped && await value() !== stepped, `the keys and the mouse change it, also in the row: ${before}, ${stepped}, ${await value()}`);
+  await row('Click sound').click();
+  await page.locator('#pmv-pal-detail .pmv-pal-seg button', { hasText: 'Hi-hat' }).click();
+  await page.waitForTimeout(200);
+  ok(await row('Click sound').locator('.pmv-pal-state').textContent() === 'Hi-hat' && await pane() === 'Click sound', 'a choice in the pane changes the row and stays selected');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  ok(await page.locator('#pmv-pal-chip').textContent() === 'Commands', 'Escape goes back to the commands');
+  for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(100); }
+  await page.waitForTimeout(400);
+
   const tip = () => page.evaluate(() => { const t = document.querySelector('.ds-tip.show'); return t && getComputedStyle(t).visibility === 'visible' ? t.textContent : null; });
   await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<button data-tip="Hello" style="position:fixed;left:300px;top:300px">x</button>'); });
   await page.mouse.move(306, 306);

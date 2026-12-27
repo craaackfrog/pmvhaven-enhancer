@@ -92,6 +92,7 @@
         R('xrayCacheMax', 'Lookup cache size', 'Oldest lookups are dropped past this.', ''),
         R('xrayHistoryMax', 'Watch history size', 'Oldest watched videos are dropped past this.', ''),
         R('xrayPillBottom', 'Pill height', 'Distance of the performer pill above the bottom edge.', 'px'),
+        { t: 'info', k: 'xray:stats', label: 'Stats', desc: 'What X-Ray has saved so far.', value: () => historyEntries().length + ' videos' },
       ]},
       { id: 'api', title: 'API keys', items: [
         T('tpdbToken', 'ThePornDB API key', 'Bring your own key for X-Ray performer lookups.'),
@@ -168,7 +169,6 @@
   }
 
 
-  /** Section view: every control in the open section, as in the mockup. */
   /** X-Ray stats block in the palette, with a Refresh button. */
   function palXrayStats(d) {
     const now = Date.now();
@@ -195,7 +195,6 @@
     }
     const size = kb < 1024 ? kb.toFixed(1) + ' KB' : (kb / 1024).toFixed(2) + ' MB';
 
-    d.appendChild(palEl('div', 'pmv-pal-lbl', 'Stats'));
     const grid = palEl('div', 'pmv-pal-stats');
     [
       [hits.length, 'performers cached'],
@@ -222,48 +221,35 @@
     d.appendChild(acts);
   }
 
-  function palSectionForm(d, sec, activeKey) {
-    d.appendChild(palEl('div', 'pmv-pal-title', sec.title));
-    d.appendChild(palEl('div', 'pmv-pal-hint', sec.items.length + ' settings'));
-    sec.items.forEach(item => {
-      const row = palEl('div', 'pmv-pal-frow' + (item.k === activeKey ? ' cur' : ''));
-      row.dataset.k = item.k;
-      const top = palEl('div', 'pmv-pal-frow-top');
-      const txt = palEl('div', 'pmv-pal-frow-txt');
-      txt.append(palEl('div', 'pmv-pal-frow-l', item.label), palEl('div', 'pmv-pal-frow-d', item.desc));
-      top.appendChild(txt);
-      row.appendChild(top);
-
-      if (item.t === 'bool') {
-        top.appendChild(palSwitch('detail:' + item.k, item.label, !!settings[item.k], () => save(item.k, !settings[item.k])));
-      } else if (item.t === 'enum' && item.options.length <= 4) {
-        top.appendChild(palSegment('detail:' + item.k, item.label, item.options, settings[item.k], v => save(item.k, v)));
-      } else if (item.t === 'enum') {
-        const sel = palEl('select', 'pmv-pal-select');
-        item.options.forEach(([v, l]) => {
-          const o = document.createElement('option');
-          o.value = v; o.textContent = l; o.selected = v === settings[item.k];
-          sel.appendChild(o);
-        });
-        sel.addEventListener('change', () => save(item.k, sel.value));
-        top.appendChild(sel);
-      } else if (item.t === 'range') {
-        row.appendChild(palRangeControl(item));
-      } else if (item.t === 'text' || item.t === 'color') {
-        row.appendChild(palTextControl(item));
-      } else if (item.t === 'info') {
-        top.appendChild(palEl('span', 'pmv-pal-state', palSetValueText(item)));
-      } else if (item.t === 'act') {
-        const b = palEl('button', 'pmv-pal-btn pmv-pal-btn-ghost', 'Run');
-        b.type = 'button';
-        b.addEventListener('click', e => { e.stopPropagation(); item.run(); });
-        top.appendChild(b);
-      }
-      d.appendChild(row);
-    });
-    if (sec.id === 'xray') palXrayStats(d);
-    const cur = d.querySelector('.pmv-pal-frow.cur');
-    if (cur) cur.scrollIntoView({ block: 'nearest' });
+  /** Pane of one setting: its name, what it does and, unless the row has a switch, its control. */
+  function palSettingDetail(d, item) {
+    d.append(palEl('div', 'pmv-pal-title', item.label), palEl('div', 'pmv-pal-hint', item.desc));
+    if (item.k === 'xray:stats') return palXrayStats(d);
+    if (item.t === 'bool' || item.t === 'info') return;
+    const box = palEl('div', 'pmv-pal-control');
+    if (item.t === 'enum' && item.options.length <= 4) {
+      box.appendChild(palSegment('detail:' + item.k, item.label, item.options, settings[item.k], v => save(item.k, v)));
+    } else if (item.t === 'enum') {
+      const sel = palEl('select', 'pmv-pal-select');
+      sel.setAttribute('aria-label', item.label);
+      item.options.forEach(([v, l]) => {
+        const o = document.createElement('option');
+        o.value = v; o.textContent = l; o.selected = v === settings[item.k];
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', () => save(item.k, sel.value));
+      box.appendChild(sel);
+    } else if (item.t === 'range') {
+      box.appendChild(palRangeControl(item));
+    } else if (item.t === 'text' || item.t === 'color') {
+      box.appendChild(palTextControl(item));
+    } else if (item.t === 'act') {
+      const b = palEl('button', 'pmv-pal-btn pmv-pal-btn-ghost', 'Run');
+      b.type = 'button';
+      b.addEventListener('click', e => { e.stopPropagation(); item.run(); });
+      box.appendChild(b);
+    }
+    d.appendChild(box);
   }
 
   /** Slider with its value. Drags and keys update the value and the list pill without redrawing the pane. */
@@ -271,6 +257,7 @@
     const wrap = palEl('div', 'pmv-pal-rng');
     const inp = palEl('input', 'pmv-pal-range');
     inp.type = 'range';
+    inp.setAttribute('aria-label', item.label);
     inp.min = String(item.min); inp.max = String(item.max); inp.step = String(item.step);
     inp.value = String(settings[item.k]);
     const val = palEl('span', 'pmv-pal-rval', palSetValueText(item));

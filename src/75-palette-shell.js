@@ -13,11 +13,12 @@
     const prefix = p.prefix || PAL.mode || '';
     if (prefix && PAL.mode !== prefix) PAL.mode = prefix;
     const label = { '/': 'Search', '>': 'Commands', '@': 'Models', '#': 'Tags', '~': 'Music' }[prefix] || '';
-    PAL.chip.textContent = label;
+    const page = prefix === '>' && (PAL.view === 'ach' ? { title: 'Achievements' } : palSectionById(PAL.view || PAL.settingsView));
+    PAL.chip.textContent = page ? page.title : label;
     PAL.chip.hidden = !label;
     // Hide the quick-prefix buttons once a mode is active or the user is typing
     PAL.prefixRow.hidden = !!(PAL.mode || (PAL.input && PAL.input.value));
-    const icon = { '/': 'search', '>': 'cmd', '@': 'at', '#': 'tag', '~': 'music' }[prefix] || 'search';
+    const icon = page ? (PAL.view === 'ach' ? TROPHY_ICON : TOAST_ICONS.sliders) : { '/': 'search', '>': 'cmd', '@': 'at', '#': 'tag', '~': 'music' }[prefix] || 'search';
     PAL.modeIco.textContent = '';
     PAL.modeIco.appendChild(palIcon(icon, 18));
   }

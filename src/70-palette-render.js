@@ -139,7 +139,7 @@
         ico = palEl('div', 'pmv-pal-ico');
         ico.appendChild(palIcon('left', 16));
         title = r.label;
-        sub = 'Back to all settings';
+        sub = 'Commands';
         break;
       }
       case 'set': {
@@ -213,7 +213,8 @@
       el.appendChild(palEl('div', 'pmv-pal-acts'));
     }
 
-    el.addEventListener('click', () => { PAL.touched = true; if (PAL.index === i) palActivate(); else palSelect(i, false); });
+    // The search field keeps the focus, so the arrow keys go on working after a click
+    el.addEventListener('click', () => { PAL.touched = true; PAL.input.focus(); if (PAL.index === i) palActivate(); else palSelect(i, false); });
     return el;
   }
 
@@ -221,6 +222,7 @@
     if (!PAL.list) return;
     const prev = keepSel && PAL.rows[PAL.index] ? palKey(PAL.rows[PAL.index]) : null;
     PAL.rows = palRows();
+    if (PAL.mode === '>') palModeUi({ prefix: '>' }); // the chip names the open page
     let idx = PAL.rows.findIndex(r => !r.skip);
     if (prev) {
       const j = PAL.rows.findIndex(r => !r.skip && palKey(r) === prev);
@@ -342,14 +344,13 @@
       case 'sec': {
         d.appendChild(palIcon(TOAST_ICONS.sliders, 30));
         d.appendChild(palEl('div', 'pmv-pal-title', r.label));
-        d.appendChild(palEl('div', 'pmv-pal-hint', r.sub));
+        d.appendChild(palEl('div', 'pmv-pal-hint', palSectionById(r.id).items.map(i => i.label).join(', ') + '.'));
         return;
       }
       case 'back': {
         if (PAL.view === 'info') return palInfoPanel(d);
         if (PAL.view === 'ach') return palAchGrid(d);
-        const sec = palSectionById(PAL.view || PAL.settingsView);
-        if (sec) return palSectionForm(d, sec, null);
+        d.append(palEl('div', 'pmv-pal-title', r.label), palEl('div', 'pmv-pal-hint', 'Return to commands.'));
         return;
       }
       case 'view': {
@@ -372,8 +373,7 @@
       }
       case 'set': {
         if (r.secId === 'info') return palInfoPanel(d);
-        const sec = palSectionById(r.secId);
-        if (sec) palSectionForm(d, sec, r.item.k);
+        palSettingDetail(d, r.item);
         return;
       }
       case 'video': return palDetailVideo(d, r.v);

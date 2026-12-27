@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PMVHaven Enhancer
 // @namespace    pmvhaven-enhancer
-// @version      4.11.0
+// @version      4.11.1
 // @description  PMVHaven layout, player, search, X-Ray, metronome, session goals, tap-to-BPM
 // @author       crackfrog
 // @match        https://pmvhaven.com/*
@@ -22,7 +22,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '4.11.0';
+  const VERSION = '4.11.1';
 
 // enhancer-ui 0.2.0 sha256:449d58024e480ca1d09bcb9e0444a9a5b77d718b9ffb9f198c073283992c9717 Generated file: edit the enhancer-ui repo instead.
 const DS = (() => {
@@ -977,13 +977,6 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     }
     #pmv-float-search .pmv-pal-bigav img { width: 100%; height: 100%; object-fit: cover; }
     #pmv-float-search .pmv-pal-hint { margin-top: 8px; font-size: 13px; color: var(--pmv-text-3); line-height: 1.55; }
-    #pmv-float-search .pmv-pal-frow { padding: 12px 0; border-bottom: 1px solid var(--pmv-line-1); display: flex; flex-direction: column; gap: 10px; }
-    #pmv-float-search .pmv-pal-frow.cur { background: var(--pmv-accent-soft); margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 10px; border-bottom-color: transparent; }
-    #pmv-float-search .pmv-pal-frow.cur .pmv-pal-frow-l { color: #fff; }
-    #pmv-float-search .pmv-pal-frow-top { display: flex; align-items: center; gap: 12px; }
-    #pmv-float-search .pmv-pal-frow-txt { flex: 1; min-width: 0; }
-    #pmv-float-search .pmv-pal-frow-l { font-size: 14px; font-weight: 600; letter-spacing: -.01em; color: #f2f2f2; }
-    #pmv-float-search .pmv-pal-frow-d { font-size: 12px; color: #8a8a8a; margin-top: 2px; }
     #pmv-float-search .pmv-pal-tog { position: relative; flex: none; width: 46px; height: 26px; box-sizing: border-box; padding: 0; border-radius: 999px; border: 1px solid var(--pmv-line-3); background: var(--pmv-bg-2); cursor: pointer; transition: background var(--pmv-t-hover), border-color var(--pmv-t-hover); }
     #pmv-float-search .pmv-pal-tog i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 999px; background: var(--pmv-text-4); transition: transform var(--pmv-t-hover) var(--pmv-ease), width var(--pmv-t-tap) var(--pmv-ease), background var(--pmv-t-hover); }
     #pmv-float-search .pmv-pal-tog[aria-checked="true"] { border-color: var(--pmv-accent-line); background: var(--pmv-accent-sel); }
@@ -1001,6 +994,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     #pmv-float-search .pmv-pal-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 0; }
     #pmv-float-search .pmv-pal-range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 0; }
     #pmv-float-search .pmv-pal-rval { width: 72px; text-align: right; font-size: 13px; color: #fff; font-weight: 600; flex: none; font-variant-numeric: tabular-nums; }
+    #pmv-float-search .pmv-pal-control { margin-top: 18px; }
     #pmv-float-search .pmv-pal-txtc { display: flex; gap: 8px; align-items: center; }
     #pmv-float-search .pmv-pal-txtc .pmv-pal-edit-input { flex: 1; min-width: 0; margin-top: 0; }
     #pmv-float-search .pmv-pal-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: filter var(--pmv-t-hover), border-color var(--pmv-t-hover), color var(--pmv-t-hover), transform var(--pmv-t-tap) var(--pmv-ease); background: var(--pmv-accent); color: var(--pmv-on-accent); border: 1px solid transparent; }
@@ -5548,6 +5542,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
         R('xrayCacheMax', 'Lookup cache size', 'Oldest lookups are dropped past this.', ''),
         R('xrayHistoryMax', 'Watch history size', 'Oldest watched videos are dropped past this.', ''),
         R('xrayPillBottom', 'Pill height', 'Distance of the performer pill above the bottom edge.', 'px'),
+        { t: 'info', k: 'xray:stats', label: 'Stats', desc: 'What X-Ray has saved so far.', value: () => historyEntries().length + ' videos' },
       ]},
       { id: 'api', title: 'API keys', items: [
         T('tpdbToken', 'ThePornDB API key', 'Bring your own key for X-Ray performer lookups.'),
@@ -5624,7 +5619,6 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
   }
 
 
-  /** Section view: every control in the open section, as in the mockup. */
   /** X-Ray stats block in the palette, with a Refresh button. */
   function palXrayStats(d) {
     const now = Date.now();
@@ -5651,7 +5645,6 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     }
     const size = kb < 1024 ? kb.toFixed(1) + ' KB' : (kb / 1024).toFixed(2) + ' MB';
 
-    d.appendChild(palEl('div', 'pmv-pal-lbl', 'Stats'));
     const grid = palEl('div', 'pmv-pal-stats');
     [
       [hits.length, 'performers cached'],
@@ -5678,48 +5671,35 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     d.appendChild(acts);
   }
 
-  function palSectionForm(d, sec, activeKey) {
-    d.appendChild(palEl('div', 'pmv-pal-title', sec.title));
-    d.appendChild(palEl('div', 'pmv-pal-hint', sec.items.length + ' settings'));
-    sec.items.forEach(item => {
-      const row = palEl('div', 'pmv-pal-frow' + (item.k === activeKey ? ' cur' : ''));
-      row.dataset.k = item.k;
-      const top = palEl('div', 'pmv-pal-frow-top');
-      const txt = palEl('div', 'pmv-pal-frow-txt');
-      txt.append(palEl('div', 'pmv-pal-frow-l', item.label), palEl('div', 'pmv-pal-frow-d', item.desc));
-      top.appendChild(txt);
-      row.appendChild(top);
-
-      if (item.t === 'bool') {
-        top.appendChild(palSwitch('detail:' + item.k, item.label, !!settings[item.k], () => save(item.k, !settings[item.k])));
-      } else if (item.t === 'enum' && item.options.length <= 4) {
-        top.appendChild(palSegment('detail:' + item.k, item.label, item.options, settings[item.k], v => save(item.k, v)));
-      } else if (item.t === 'enum') {
-        const sel = palEl('select', 'pmv-pal-select');
-        item.options.forEach(([v, l]) => {
-          const o = document.createElement('option');
-          o.value = v; o.textContent = l; o.selected = v === settings[item.k];
-          sel.appendChild(o);
-        });
-        sel.addEventListener('change', () => save(item.k, sel.value));
-        top.appendChild(sel);
-      } else if (item.t === 'range') {
-        row.appendChild(palRangeControl(item));
-      } else if (item.t === 'text' || item.t === 'color') {
-        row.appendChild(palTextControl(item));
-      } else if (item.t === 'info') {
-        top.appendChild(palEl('span', 'pmv-pal-state', palSetValueText(item)));
-      } else if (item.t === 'act') {
-        const b = palEl('button', 'pmv-pal-btn pmv-pal-btn-ghost', 'Run');
-        b.type = 'button';
-        b.addEventListener('click', e => { e.stopPropagation(); item.run(); });
-        top.appendChild(b);
-      }
-      d.appendChild(row);
-    });
-    if (sec.id === 'xray') palXrayStats(d);
-    const cur = d.querySelector('.pmv-pal-frow.cur');
-    if (cur) cur.scrollIntoView({ block: 'nearest' });
+  /** Pane of one setting: its name, what it does and, unless the row has a switch, its control. */
+  function palSettingDetail(d, item) {
+    d.append(palEl('div', 'pmv-pal-title', item.label), palEl('div', 'pmv-pal-hint', item.desc));
+    if (item.k === 'xray:stats') return palXrayStats(d);
+    if (item.t === 'bool' || item.t === 'info') return;
+    const box = palEl('div', 'pmv-pal-control');
+    if (item.t === 'enum' && item.options.length <= 4) {
+      box.appendChild(palSegment('detail:' + item.k, item.label, item.options, settings[item.k], v => save(item.k, v)));
+    } else if (item.t === 'enum') {
+      const sel = palEl('select', 'pmv-pal-select');
+      sel.setAttribute('aria-label', item.label);
+      item.options.forEach(([v, l]) => {
+        const o = document.createElement('option');
+        o.value = v; o.textContent = l; o.selected = v === settings[item.k];
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', () => save(item.k, sel.value));
+      box.appendChild(sel);
+    } else if (item.t === 'range') {
+      box.appendChild(palRangeControl(item));
+    } else if (item.t === 'text' || item.t === 'color') {
+      box.appendChild(palTextControl(item));
+    } else if (item.t === 'act') {
+      const b = palEl('button', 'pmv-pal-btn pmv-pal-btn-ghost', 'Run');
+      b.type = 'button';
+      b.addEventListener('click', e => { e.stopPropagation(); item.run(); });
+      box.appendChild(b);
+    }
+    d.appendChild(box);
   }
 
   /** Slider with its value. Drags and keys update the value and the list pill without redrawing the pane. */
@@ -5727,6 +5707,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     const wrap = palEl('div', 'pmv-pal-rng');
     const inp = palEl('input', 'pmv-pal-range');
     inp.type = 'range';
+    inp.setAttribute('aria-label', item.label);
     inp.min = String(item.min); inp.max = String(item.max); inp.step = String(item.step);
     inp.value = String(settings[item.k]);
     const val = palEl('span', 'pmv-pal-rval', palSetValueText(item));
@@ -5995,7 +5976,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
   }
 
   function palKey(r) {
-    if (r.t === 'set') return 'set:' + r.item.k;
+    if (r.t === 'set') return 'set:' + (r.item.k || r.item.label);
     if (r.t === 'video') return 'video:' + (r.v && r.v._id);
     if (r.t === 'more') return 'more:' + r.kind;
     return r.t + ':' + (r.name || r.tag || r.q || r.label || r.url || r.title || '');
@@ -6297,7 +6278,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     if (only === 'cmd' && (PAL.settingsView || PAL.view)) {
       const sec = PAL.view ? palSectionById(PAL.view) : palSectionById(PAL.settingsView);
       if (sec) {
-        out.push({ t: 'back', label: PAL.view ? 'Back' : 'All settings' });
+        out.push({ t: 'back', label: 'Back' });
         const items = sec.items.filter(i => !q || i.label.toLowerCase().includes(q));
         group(sec.title, items.map(i => palSetRow(i, sec.id)));
         return out;
@@ -6526,7 +6507,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       case 'sec': return 'Open';
       case 'view': return 'Open';
       case 'back': return 'Back';
-      case 'set': return r.item.t === 'bool' ? 'Toggle' : (r.item.t === 'range' || r.item.t === 'enum') ? 'Adjust' : r.item.t === 'act' ? 'Run' : 'Edit';
+      case 'set': return r.item.t === 'bool' ? 'Toggle' : (r.item.t === 'range' || r.item.t === 'enum') ? 'Adjust' : r.item.t === 'act' ? 'Run' : r.item.t === 'info' ? '' : 'Edit';
       case 'recent': case 'search': return 'Search in palette';
       default: return '';
     }
@@ -6820,7 +6801,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
         if (it.t === 'act') return it.run();
         // text and color: the detail pane holds the editor
         palDetail(r);
-        { const inp = PAL.detail.querySelector('.pmv-pal-frow.cur .pmv-pal-edit-input'); if (inp) inp.focus(); }
+        { const inp = PAL.detail.querySelector('.pmv-pal-edit-input'); if (inp) inp.focus(); }
         return;
       }
       case 'video': return palGo(palVideoUrl(r.v));
@@ -7003,7 +6984,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
         ico = palEl('div', 'pmv-pal-ico');
         ico.appendChild(palIcon('left', 16));
         title = r.label;
-        sub = 'Back to all settings';
+        sub = 'Commands';
         break;
       }
       case 'set': {
@@ -7077,7 +7058,8 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       el.appendChild(palEl('div', 'pmv-pal-acts'));
     }
 
-    el.addEventListener('click', () => { PAL.touched = true; if (PAL.index === i) palActivate(); else palSelect(i, false); });
+    // The search field keeps the focus, so the arrow keys go on working after a click
+    el.addEventListener('click', () => { PAL.touched = true; PAL.input.focus(); if (PAL.index === i) palActivate(); else palSelect(i, false); });
     return el;
   }
 
@@ -7085,6 +7067,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     if (!PAL.list) return;
     const prev = keepSel && PAL.rows[PAL.index] ? palKey(PAL.rows[PAL.index]) : null;
     PAL.rows = palRows();
+    if (PAL.mode === '>') palModeUi({ prefix: '>' }); // the chip names the open page
     let idx = PAL.rows.findIndex(r => !r.skip);
     if (prev) {
       const j = PAL.rows.findIndex(r => !r.skip && palKey(r) === prev);
@@ -7206,14 +7189,13 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       case 'sec': {
         d.appendChild(palIcon(TOAST_ICONS.sliders, 30));
         d.appendChild(palEl('div', 'pmv-pal-title', r.label));
-        d.appendChild(palEl('div', 'pmv-pal-hint', r.sub));
+        d.appendChild(palEl('div', 'pmv-pal-hint', palSectionById(r.id).items.map(i => i.label).join(', ') + '.'));
         return;
       }
       case 'back': {
         if (PAL.view === 'info') return palInfoPanel(d);
         if (PAL.view === 'ach') return palAchGrid(d);
-        const sec = palSectionById(PAL.view || PAL.settingsView);
-        if (sec) return palSectionForm(d, sec, null);
+        d.append(palEl('div', 'pmv-pal-title', r.label), palEl('div', 'pmv-pal-hint', 'Return to commands.'));
         return;
       }
       case 'view': {
@@ -7236,8 +7218,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       }
       case 'set': {
         if (r.secId === 'info') return palInfoPanel(d);
-        const sec = palSectionById(r.secId);
-        if (sec) palSectionForm(d, sec, r.item.k);
+        palSettingDetail(d, r.item);
         return;
       }
       case 'video': return palDetailVideo(d, r.v);
@@ -7722,11 +7703,12 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     const prefix = p.prefix || PAL.mode || '';
     if (prefix && PAL.mode !== prefix) PAL.mode = prefix;
     const label = { '/': 'Search', '>': 'Commands', '@': 'Models', '#': 'Tags', '~': 'Music' }[prefix] || '';
-    PAL.chip.textContent = label;
+    const page = prefix === '>' && (PAL.view === 'ach' ? { title: 'Achievements' } : palSectionById(PAL.view || PAL.settingsView));
+    PAL.chip.textContent = page ? page.title : label;
     PAL.chip.hidden = !label;
     // Hide the quick-prefix buttons once a mode is active or the user is typing
     PAL.prefixRow.hidden = !!(PAL.mode || (PAL.input && PAL.input.value));
-    const icon = { '/': 'search', '>': 'cmd', '@': 'at', '#': 'tag', '~': 'music' }[prefix] || 'search';
+    const icon = page ? (PAL.view === 'ach' ? TROPHY_ICON : TOAST_ICONS.sliders) : { '/': 'search', '>': 'cmd', '@': 'at', '#': 'tag', '~': 'music' }[prefix] || 'search';
     PAL.modeIco.textContent = '';
     PAL.modeIco.appendChild(palIcon(icon, 18));
   }
