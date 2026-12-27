@@ -870,12 +870,14 @@
     xrayState.index = 0;
     xrayState.bio = false;
     xrayState.wrong = false;
+    if (!xrayIsOpen()) sfx('viewerOpen');
     xrayOverlay.classList.add('spotlight');
     if (!flagGet('xraySpotlight', 0)) { flagSet('xraySpotlight', 1); evaluateAchievements(); }
     renderXraySpotlight();
   }
 
   function closeXraySpotlight() {
+    if (xrayIsOpen()) sfx('viewerClose');
     if (xrayOverlay) xrayOverlay.classList.remove('spotlight');
   }
 
@@ -1145,6 +1147,7 @@
         const next = Math.max(0, Math.min(list.length - 1, xrayState.index + d));
         if (next === xrayState.index) return;
         xrayState.index = next;
+        sfx('viewerNav');
         flagInc('xrayArrowSteps');
         evaluateAchievements();
         xrayState.animPerf = Math.sign(d);
@@ -1575,6 +1578,7 @@
       images: (p.images || []).slice(0, 3), note: '', added: Date.now() };
     GM_setValue(XRAY_FAV_KEY, favs);
     if ((flagGet('favUnfav', []) || []).includes(k)) flagSet('favRefav', 1);
+    sfx('fav');
     showToast('Added ' + p.name + ' to favorites', 'heart');
   }
 
@@ -1586,6 +1590,7 @@
     GM_setValue(XRAY_FAV_KEY, favs);
     const un = flagGet('favUnfav', []) || [];
     if (!un.includes(key)) flagSet('favUnfav', [...un, key]);
+    sfx('unfav');
     showToast('Removed ' + f.name + ' from favorites', 'heart');
   }
 
@@ -1710,6 +1715,7 @@
   function openFavoriteSpotlight() {
     if (!xrayOverlay || !favState || favState.key !== currentVideoKey() || !favState.favs.length) return;
     xrayState = { performers: favState.performers, index: favState.favs[0].i, bio: false, wrong: false, key: favState.key, done: true };
+    if (!xrayIsOpen()) sfx('viewerOpen');
     xrayOverlay.classList.add('show', 'spotlight');
     renderXrayPill();
     renderXraySpotlight();

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PMVHaven Enhancer
 // @namespace    pmvhaven-enhancer
-// @version      4.10.3
+// @version      4.11.0
 // @description  PMVHaven layout, player, search, X-Ray, metronome, session goals, tap-to-BPM
 // @author       crackfrog
 // @match        https://pmvhaven.com/*
@@ -22,7 +22,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '4.10.3';
+  const VERSION = '4.11.0';
 
 // enhancer-ui 0.2.0 sha256:449d58024e480ca1d09bcb9e0444a9a5b77d718b9ffb9f198c073283992c9717 Generated file: edit the enhancer-ui repo instead.
 const DS = (() => {
@@ -255,6 +255,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     headerTopMargin: 20,
     searchBgBlur: 12,
     reducedMotion: false,
+    sounds: true,
     perPageProfiles: false,
     goonBtnLike: true,
     goonBtnDislike: true,
@@ -343,6 +344,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     goonBtnDownload: 'Download button',
     goonBtnReport: 'Report button',
     reducedMotion: 'Reduce motion',
+    sounds: 'Sound effects',
     perPageProfiles: 'Per-page settings',
     xrayEnabled: 'X-Ray overlay',
     tpdbToken: 'ThePornDB token',
@@ -1765,6 +1767,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     metroAmbientPulse: METRO_ICON,
     metroVolume: METRO_ICON,
     metroSound: METRO_ICON,
+    sounds: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
     autoPip: '<rect width="20" height="14" x="2" y="5" rx="2"/><rect width="8" height="6" x="12" y="11" rx="1"/>',
     achievement: TROPHY_ICON,
   };
@@ -1787,31 +1790,47 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
   let toastLeft = 0;
   let toastSince = 0;
 
-  /** Short UI tones: a falling buzz for errors, a rising chime for success. */
-  function playUiSound(kind) {
+  // Interface sounds: short synthesized tones, the same ones as in Realbooru Enhancer. Off with the "Sound effects" setting.
+  // A note is { f: [from Hz, to Hz], t: start offset s, d: length s, g: peak gain, type }.
+  const SFX = {
+    viewerOpen: [{ f: [300, 620], d: 0.14, g: 0.12 }],
+    viewerClose: [{ f: [540, 240], d: 0.12, g: 0.1 }],
+    viewerNav: [{ f: [760, 700], d: 0.04, g: 0.05, type: 'triangle' }],
+    fav: [{ f: [523, 523], d: 0.09, g: 0.12 }, { f: [784, 784], t: 0.08, d: 0.16, g: 0.12 }],
+    unfav: [{ f: [440, 440], d: 0.09, g: 0.1 }, { f: [294, 294], t: 0.08, d: 0.16, g: 0.09 }],
+    link: [{ f: [600, 900], d: 0.1, g: 0.1, type: 'triangle' }, { f: [1200, 1200], t: 0.09, d: 0.08, g: 0.06 }],
+    cut: [{ f: [900, 300], d: 0.12, g: 0.09, type: 'triangle' }],
+    palOpen: [{ f: [420, 520], d: 0.07, g: 0.07 }],
+    palClose: [{ f: [500, 380], d: 0.07, g: 0.06 }],
+    error: [{ f: [200, 150], d: 0.16, g: 0.1, type: 'triangle' }],
+    // Only here: the chime of a key test that worked
+    ok: [{ f: [523, 523], d: 0.12, g: 0.07 }, { f: [659, 659], t: 0.09, d: 0.12, g: 0.07 }, { f: [784, 784], t: 0.18, d: 0.12, g: 0.07 }],
+  };
+  const sfxLast = {};
+  function sfx(name) {
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!window.__pmvSfxAudio) window.__pmvSfxAudio = new AC();
-      const ctx = window.__pmvSfxAudio;
-      if (ctx.state === 'suspended') ctx.resume();
-      const isErr = kind === 'error';
-      const notes = isErr ? [330, 220] : [523, 659, 784];
-      notes.forEach((f, i) => {
-        const t = ctx.currentTime + i * 0.09;
+      if (!settings.sounds) return;
+      const now = performance.now();
+      if (now - (sfxLast[name] ?? -Infinity) < 40) return;
+      sfxLast[name] = now;
+      const ctx = ensureMetroAudio();
+      if (!ctx) return;
+      SFX[name].forEach((n) => {
+        const t = ctx.currentTime + (n.t || 0);
         const o = ctx.createOscillator();
         const g = ctx.createGain();
-        o.type = isErr ? 'sawtooth' : 'sine';
-        o.frequency.setValueAtTime(f, t);
+        o.type = n.type || 'sine';
+        o.frequency.setValueAtTime(n.f[0], t);
+        if (n.f[1] !== n.f[0]) o.frequency.exponentialRampToValueAtTime(n.f[1], t + n.d);
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(isErr ? 0.05 : 0.07, t + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+        g.gain.exponentialRampToValueAtTime(n.g, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + n.d);
         o.connect(g);
         g.connect(ctx.destination);
         o.start(t);
-        o.stop(t + 0.13);
+        o.stop(t + n.d + 0.02);
       });
-    } catch (_) {}
+    } catch (_) { /* sound is optional */ }
   }
 
   function showToast(message, iconKey = null, opts = {}) {
@@ -1865,7 +1884,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     el.classList.toggle('pmv-toast-pink', opts.tone === 'pink' || iconKey === 'heart');
     const isError = iconKey === 'alert' || opts.tone === 'error';
     el.classList.toggle('pmv-toast-error', isError);
-    if (isError) playUiSound('error');
+    if (isError) sfx('error');
 
     const text = document.createElement('span');
     text.textContent = message;
@@ -3264,12 +3283,14 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     xrayState.index = 0;
     xrayState.bio = false;
     xrayState.wrong = false;
+    if (!xrayIsOpen()) sfx('viewerOpen');
     xrayOverlay.classList.add('spotlight');
     if (!flagGet('xraySpotlight', 0)) { flagSet('xraySpotlight', 1); evaluateAchievements(); }
     renderXraySpotlight();
   }
 
   function closeXraySpotlight() {
+    if (xrayIsOpen()) sfx('viewerClose');
     if (xrayOverlay) xrayOverlay.classList.remove('spotlight');
   }
 
@@ -3539,6 +3560,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
         const next = Math.max(0, Math.min(list.length - 1, xrayState.index + d));
         if (next === xrayState.index) return;
         xrayState.index = next;
+        sfx('viewerNav');
         flagInc('xrayArrowSteps');
         evaluateAchievements();
         xrayState.animPerf = Math.sign(d);
@@ -3969,6 +3991,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       images: (p.images || []).slice(0, 3), note: '', added: Date.now() };
     GM_setValue(XRAY_FAV_KEY, favs);
     if ((flagGet('favUnfav', []) || []).includes(k)) flagSet('favRefav', 1);
+    sfx('fav');
     showToast('Added ' + p.name + ' to favorites', 'heart');
   }
 
@@ -3980,6 +4003,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     GM_setValue(XRAY_FAV_KEY, favs);
     const un = flagGet('favUnfav', []) || [];
     if (!un.includes(key)) flagSet('favUnfav', [...un, key]);
+    sfx('unfav');
     showToast('Removed ' + f.name + ' from favorites', 'heart');
   }
 
@@ -4104,6 +4128,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
   function openFavoriteSpotlight() {
     if (!xrayOverlay || !favState || favState.key !== currentVideoKey() || !favState.favs.length) return;
     xrayState = { performers: favState.performers, index: favState.favs[0].i, bio: false, wrong: false, key: favState.key, done: true };
+    if (!xrayIsOpen()) sfx('viewerOpen');
     xrayOverlay.classList.add('show', 'spotlight');
     renderXrayPill();
     renderXraySpotlight();
@@ -4756,6 +4781,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
   }
 
   function playGoldCoin() {
+    if (!settings.sounds) return;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -4784,6 +4810,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
 
   /** Session goal chime: a rising three-note arpeggio, distinct from the achievement coin. */
   function playGoalChime() {
+    if (!settings.sounds) return;
     const ctx = ensureMetroAudio();
     if (!ctx) return;
     const t0 = ctx.currentTime;
@@ -5455,6 +5482,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
         R('pageMargin', 'Side margins', 'Space on each side. Only applies when both sidebars are hidden.', 'px'),
         R('headerTopMargin', 'Space above content', 'Gap left at the top when the header is hidden.', 'px'),
         B('reducedMotion', 'Reduce motion', 'Turns off most animations in the panel, toasts and overlays.'),
+        B('sounds', 'Sound effects', 'Soft tones for the palette, X-Ray, favorites, Watch Later, errors and achievements.'),
         B('perPageProfiles', 'Per-page settings', 'Videos and playlists each keep their own layout, Goon and queue settings.'),
       ]},
       { id: 'player', title: 'Player', items: [
@@ -5793,7 +5821,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     showToast('Testing ThePornDB key…', 'info');
     try {
       await tpdbFetch('/performers?q=a&per_page=1');
-      playUiSound('ok');
+      sfx('ok');
       showToast('ThePornDB key OK', 'info');
     } catch (err) {
       const detail = err && err.message ? ': ' + err.message : '';
@@ -5807,7 +5835,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     showToast('Testing PMVHaven API…', 'info');
     try {
       await siteApiFetch('/api/user/watch-later?page=1&limit=1');
-      playUiSound('ok');
+      sfx('ok');
       showToast(hasKey ? 'PMVHaven API key OK' : 'PMVHaven session OK', 'info');
     } catch (err) {
       showToast(apiErrorMessage(err, hasKey), 'alert');
@@ -6654,9 +6682,11 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
         if (on) {
           delete PAL.watchLaterIds[id];
           PAL.watchLater = PAL.watchLater.filter(v => String(v._id) !== id && String(v.oldId || '') !== id);
+          sfx('cut');
           showToast('Removed from Watch Later', 'clock');
         } else {
           PAL.watchLaterIds[id] = true;
+          sfx('link');
           showToast('Added to Watch Later', 'clock');
           // Prefer optimistic membership; refresh list for full metadata
           fetchWatchLater(true);
@@ -6747,9 +6777,11 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
         if (!favorited) {
           delete PAL.favoriteIds[id];
           PAL.favorites = PAL.favorites.filter(v => String(v._id) !== id && String(v.oldId || '') !== id);
+          sfx('unfav');
           showToast('Removed from favorites', 'heart');
         } else {
           PAL.favoriteIds[id] = true;
+          sfx('fav');
           showToast('Added to favorites', 'heart');
           fetchFavorites(true);
         }
@@ -8116,6 +8148,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
   function openFloatSearch() {
     ensureFloatSearch();
     const backdrop = document.getElementById('pmv-float-search-backdrop');
+    if (!backdrop.classList.contains('open')) sfx('palOpen');
     backdrop.classList.add('open');
     document.documentElement.classList.add('pmv-palette-open');
     palOnInput(); // keeps whatever was typed last time
@@ -8129,6 +8162,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     PAL.vReq++;
     PAL.detailTok++;
     xrayPaneCard = null;
+    if (backdrop.classList.contains('open')) sfx('palClose');
     backdrop.classList.remove('open');
     document.documentElement.classList.remove('pmv-palette-open');
     PAL.input?.blur();
@@ -8267,8 +8301,8 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
   const GOON_BTN_TOAST = [
     { on: 'Video liked', off: 'Like removed' },
     { on: 'Video disliked', off: 'Dislike removed' },
-    { on: 'Added to favorites', off: 'Removed from favorites', tone: 'pink' },
-    { on: 'Added to Watch Later', off: 'Removed from Watch Later' },
+    { on: 'Added to favorites', off: 'Removed from favorites', tone: 'pink', sfx: ['fav', 'unfav'] },
+    { on: 'Added to Watch Later', off: 'Removed from Watch Later', sfx: ['link', 'cut'] },
     { on: 'Playlist menu opened' },
     { on: 'Video reposted', off: 'Repost removed' },
     { on: 'Download started' },
@@ -8288,6 +8322,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     const message = undoing && cfg.off ? cfg.off : cfg.on;
     const icon = btn.querySelector('svg');
     btn.click();
+    if (cfg.sfx) sfx(cfg.sfx[undoing ? 1 : 0]);
     showToast(message, null, { iconNode: icon ? icon.cloneNode(true) : null, tone: cfg.tone });
   }
 

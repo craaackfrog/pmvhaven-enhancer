@@ -10,6 +10,10 @@ let failed = 0; const ok = (pass, name) => { if (!pass) failed++; console.log((p
   await page.route('**/*', (r) => (r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>PMVHaven</title><main></main>' }) : r.abort()));
   await page.addInitScript((src) => {
     const S = {};
+    // Records the frequency that each tone starts at
+    window.tones = [];
+    const set = AudioParam.prototype.setValueAtTime;
+    AudioParam.prototype.setValueAtTime = function (v, t) { if (this.maxValue > 10000 && this.maxValue < 1e6) window.tones.push(Math.round(v)); return set.call(this, v, t); };
     Object.assign(window, {
       GM_getValue: (k, d) => (k in S ? S[k] : d), GM_setValue: (k, v) => { S[k] = v; }, GM_registerMenuCommand() {}, GM_addValueChangeListener() {}, GM_xmlhttpRequest() {},
       GM_addStyle: (css) => { const s = document.createElement('style'); s.textContent = css; document.documentElement.appendChild(s); },
@@ -20,8 +24,11 @@ let failed = 0; const ok = (pass, name) => { if (!pass) failed++; console.log((p
   await page.goto('https://pmvhaven.com/');
   await page.waitForTimeout(300);
 
+  const tones = () => page.evaluate(() => window.tones.splice(0).join());
   await page.keyboard.press('Shift+Space');
   await page.waitForTimeout(500);
+  const opened = await tones();
+  ok(opened.endsWith('420'), 'opening the palette plays its sound: ' + opened);
   ok(await page.locator('#pmv-float-search-backdrop.open').count() === 1, 'Shift+Space opens the palette');
   ok(await page.locator('.pmv-pal-row').count() > 0, 'the palette lists rows');
   await page.keyboard.type('>settings');
@@ -40,6 +47,26 @@ let failed = 0; const ok = (pass, name) => { if (!pass) failed++; console.log((p
   for (let i = 0; i < 2; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(100); }
   await page.waitForTimeout(400);
   ok(await page.locator('#pmv-float-search-backdrop.open').count() === 0, 'Escape closes the palette when the search field has no focus');
+
+  ok((await tones()).endsWith('500'), 'closing it plays the other one');
+  await page.keyboard.press('x');
+  await page.waitForTimeout(100);
+  ok(await tones() === '200', 'an error toast plays the error sound');
+  await page.keyboard.press('Shift+Space');
+  await page.waitForTimeout(400);
+  await page.keyboard.type('>sound effects');
+  await page.waitForTimeout(300);
+  await tones();
+  const sounds = page.locator('.pmv-pal-row', { hasText: 'Sound effects' }).locator('.pmv-pal-tog').first();
+  await sounds.click();
+  await page.waitForTimeout(200);
+  ok(await sounds.getAttribute('aria-checked') === 'false', 'Sound effects turns off');
+  for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(100); }
+  await page.keyboard.press('x');
+  await page.waitForTimeout(100);
+  ok(await page.locator('#pmv-float-search-backdrop.open').count() === 0 && await page.locator('#pmv-toast.pmv-toast-error.show').count() === 1, 'an error shows on the page');
+  ok(await tones() === '', 'then nothing plays');
+  await page.waitForTimeout(400);
 
   const tip = () => page.evaluate(() => { const t = document.querySelector('.ds-tip.show'); return t && getComputedStyle(t).visibility === 'visible' ? t.textContent : null; });
   await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<button data-tip="Hello" style="position:fixed;left:300px;top:300px">x</button>'); });

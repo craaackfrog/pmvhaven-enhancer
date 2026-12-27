@@ -88,6 +88,7 @@
   }
 
   function playGoldCoin() {
+    if (!settings.sounds) return;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -116,6 +117,7 @@
 
   /** Session goal chime: a rising three-note arpeggio, distinct from the achievement coin. */
   function playGoalChime() {
+    if (!settings.sounds) return;
     const ctx = ensureMetroAudio();
     if (!ctx) return;
     const t0 = ctx.currentTime;

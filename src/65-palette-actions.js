@@ -148,9 +148,11 @@
         if (on) {
           delete PAL.watchLaterIds[id];
           PAL.watchLater = PAL.watchLater.filter(v => String(v._id) !== id && String(v.oldId || '') !== id);
+          sfx('cut');
           showToast('Removed from Watch Later', 'clock');
         } else {
           PAL.watchLaterIds[id] = true;
+          sfx('link');
           showToast('Added to Watch Later', 'clock');
           // Prefer optimistic membership; refresh list for full metadata
           fetchWatchLater(true);
@@ -241,9 +243,11 @@
         if (!favorited) {
           delete PAL.favoriteIds[id];
           PAL.favorites = PAL.favorites.filter(v => String(v._id) !== id && String(v.oldId || '') !== id);
+          sfx('unfav');
           showToast('Removed from favorites', 'heart');
         } else {
           PAL.favoriteIds[id] = true;
+          sfx('fav');
           showToast('Added to favorites', 'heart');
           fetchFavorites(true);
         }

@@ -439,6 +439,7 @@
   function openFloatSearch() {
     ensureFloatSearch();
     const backdrop = document.getElementById('pmv-float-search-backdrop');
+    if (!backdrop.classList.contains('open')) sfx('palOpen');
     backdrop.classList.add('open');
     document.documentElement.classList.add('pmv-palette-open');
     palOnInput(); // keeps whatever was typed last time
@@ -452,6 +453,7 @@
     PAL.vReq++;
     PAL.detailTok++;
     xrayPaneCard = null;
+    if (backdrop.classList.contains('open')) sfx('palClose');
     backdrop.classList.remove('open');
     document.documentElement.classList.remove('pmv-palette-open');
     PAL.input?.blur();

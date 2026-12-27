@@ -26,6 +26,7 @@
         R('pageMargin', 'Side margins', 'Space on each side. Only applies when both sidebars are hidden.', 'px'),
         R('headerTopMargin', 'Space above content', 'Gap left at the top when the header is hidden.', 'px'),
         B('reducedMotion', 'Reduce motion', 'Turns off most animations in the panel, toasts and overlays.'),
+        B('sounds', 'Sound effects', 'Soft tones for the palette, X-Ray, favorites, Watch Later, errors and achievements.'),
         B('perPageProfiles', 'Per-page settings', 'Videos and playlists each keep their own layout, Goon and queue settings.'),
       ]},
       { id: 'player', title: 'Player', items: [
@@ -364,7 +365,7 @@
     showToast('Testing ThePornDB key…', 'info');
     try {
       await tpdbFetch('/performers?q=a&per_page=1');
-      playUiSound('ok');
+      sfx('ok');
       showToast('ThePornDB key OK', 'info');
     } catch (err) {
       const detail = err && err.message ? ': ' + err.message : '';
@@ -378,7 +379,7 @@
     showToast('Testing PMVHaven API…', 'info');
     try {
       await siteApiFetch('/api/user/watch-later?page=1&limit=1');
-      playUiSound('ok');
+      sfx('ok');
       showToast(hasKey ? 'PMVHaven API key OK' : 'PMVHaven session OK', 'info');
     } catch (err) {
       showToast(apiErrorMessage(err, hasKey), 'alert');

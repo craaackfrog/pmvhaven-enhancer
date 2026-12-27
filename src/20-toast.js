@@ -35,6 +35,7 @@
     metroAmbientPulse: METRO_ICON,
     metroVolume: METRO_ICON,
     metroSound: METRO_ICON,
+    sounds: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
     autoPip: '<rect width="20" height="14" x="2" y="5" rx="2"/><rect width="8" height="6" x="12" y="11" rx="1"/>',
     achievement: TROPHY_ICON,
   };
@@ -57,31 +58,47 @@
   let toastLeft = 0;
   let toastSince = 0;
 
-  /** Short UI tones: a falling buzz for errors, a rising chime for success. */
-  function playUiSound(kind) {
+  // Interface sounds: short synthesized tones, the same ones as in Realbooru Enhancer. Off with the "Sound effects" setting.
+  // A note is { f: [from Hz, to Hz], t: start offset s, d: length s, g: peak gain, type }.
+  const SFX = {
+    viewerOpen: [{ f: [300, 620], d: 0.14, g: 0.12 }],
+    viewerClose: [{ f: [540, 240], d: 0.12, g: 0.1 }],
+    viewerNav: [{ f: [760, 700], d: 0.04, g: 0.05, type: 'triangle' }],
+    fav: [{ f: [523, 523], d: 0.09, g: 0.12 }, { f: [784, 784], t: 0.08, d: 0.16, g: 0.12 }],
+    unfav: [{ f: [440, 440], d: 0.09, g: 0.1 }, { f: [294, 294], t: 0.08, d: 0.16, g: 0.09 }],
+    link: [{ f: [600, 900], d: 0.1, g: 0.1, type: 'triangle' }, { f: [1200, 1200], t: 0.09, d: 0.08, g: 0.06 }],
+    cut: [{ f: [900, 300], d: 0.12, g: 0.09, type: 'triangle' }],
+    palOpen: [{ f: [420, 520], d: 0.07, g: 0.07 }],
+    palClose: [{ f: [500, 380], d: 0.07, g: 0.06 }],
+    error: [{ f: [200, 150], d: 0.16, g: 0.1, type: 'triangle' }],
+    // Only here: the chime of a key test that worked
+    ok: [{ f: [523, 523], d: 0.12, g: 0.07 }, { f: [659, 659], t: 0.09, d: 0.12, g: 0.07 }, { f: [784, 784], t: 0.18, d: 0.12, g: 0.07 }],
+  };
+  const sfxLast = {};
+  function sfx(name) {
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!window.__pmvSfxAudio) window.__pmvSfxAudio = new AC();
-      const ctx = window.__pmvSfxAudio;
-      if (ctx.state === 'suspended') ctx.resume();
-      const isErr = kind === 'error';
-      const notes = isErr ? [330, 220] : [523, 659, 784];
-      notes.forEach((f, i) => {
-        const t = ctx.currentTime + i * 0.09;
+      if (!settings.sounds) return;
+      const now = performance.now();
+      if (now - (sfxLast[name] ?? -Infinity) < 40) return;
+      sfxLast[name] = now;
+      const ctx = ensureMetroAudio();
+      if (!ctx) return;
+      SFX[name].forEach((n) => {
+        const t = ctx.currentTime + (n.t || 0);
         const o = ctx.createOscillator();
         const g = ctx.createGain();
-        o.type = isErr ? 'sawtooth' : 'sine';
-        o.frequency.setValueAtTime(f, t);
+        o.type = n.type || 'sine';
+        o.frequency.setValueAtTime(n.f[0], t);
+        if (n.f[1] !== n.f[0]) o.frequency.exponentialRampToValueAtTime(n.f[1], t + n.d);
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(isErr ? 0.05 : 0.07, t + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+        g.gain.exponentialRampToValueAtTime(n.g, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + n.d);
         o.connect(g);
         g.connect(ctx.destination);
         o.start(t);
-        o.stop(t + 0.13);
+        o.stop(t + n.d + 0.02);
       });
-    } catch (_) {}
+    } catch (_) { /* sound is optional */ }
   }
 
   function showToast(message, iconKey = null, opts = {}) {
@@ -135,7 +152,7 @@
     el.classList.toggle('pmv-toast-pink', opts.tone === 'pink' || iconKey === 'heart');
     const isError = iconKey === 'alert' || opts.tone === 'error';
     el.classList.toggle('pmv-toast-error', isError);
-    if (isError) playUiSound('error');
+    if (isError) sfx('error');
 
     const text = document.createElement('span');
     text.textContent = message;

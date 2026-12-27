@@ -22,8 +22,8 @@
   const GOON_BTN_TOAST = [
     { on: 'Video liked', off: 'Like removed' },
     { on: 'Video disliked', off: 'Dislike removed' },
-    { on: 'Added to favorites', off: 'Removed from favorites', tone: 'pink' },
-    { on: 'Added to Watch Later', off: 'Removed from Watch Later' },
+    { on: 'Added to favorites', off: 'Removed from favorites', tone: 'pink', sfx: ['fav', 'unfav'] },
+    { on: 'Added to Watch Later', off: 'Removed from Watch Later', sfx: ['link', 'cut'] },
     { on: 'Playlist menu opened' },
     { on: 'Video reposted', off: 'Repost removed' },
     { on: 'Download started' },
@@ -43,6 +43,7 @@
     const message = undoing && cfg.off ? cfg.off : cfg.on;
     const icon = btn.querySelector('svg');
     btn.click();
+    if (cfg.sfx) sfx(cfg.sfx[undoing ? 1 : 0]);
     showToast(message, null, { iconNode: icon ? icon.cloneNode(true) : null, tone: cfg.tone });
   }
 
