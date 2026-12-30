@@ -67,7 +67,7 @@
     { label: 'Left sidebar', sel: 'aside.sidebar-container', scope: 'page' },
     { label: 'Main content', sel: 'main.main-content, .main-content', scope: 'page' },
     { label: 'Two-column layout', sel: '.grid.grid-cols-1[class*="grid-cols-[1fr_"]', scope: 'page' },
-    { label: 'Header', sel: 'header.header-glass, .h-16', scope: 'page' },
+    { label: 'Header', sel: 'header.header-glass', scope: 'page' },
     { label: 'Video player', sel: '.video-player-container, .hls-player-wrapper, .w-full.bg-black.rounded-lg.overflow-hidden.relative', scope: 'video' },
     { label: 'Goon action bar', test: () => !!document.getElementById('pmv-goon-actions-host'), scope: 'goon' },
   ];
@@ -196,12 +196,21 @@
     save('plCollapsed', !settings.plCollapsed, false);
   }
 
+  function applyDebugBlur() {
+    const root = document.documentElement;
+    root.classList.toggle('pmv-debug-blur', !!settings.debugBlur);
+    root.style.setProperty('--pmv-debug-blur', `${Number(settings.debugBlurPx) || 0}px`);
+  }
+  applyDebugBlur(); // before the page draws, so no picture shows unblurred while it loads
+
   function apply() {
     const root = document.documentElement;
     const s = settings;
 
     // Defensive: Theater and Goon never both on (e.g. after a cross-tab race)
     if (s.goonMode && s.theaterMode) s.theaterMode = false;
+
+    applyDebugBlur();
 
     // CSS variables (single source of truth; the static stylesheet only references them)
     root.style.setProperty('--ds-font', cssFont(s.fontFamily));

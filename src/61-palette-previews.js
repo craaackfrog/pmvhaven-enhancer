@@ -41,6 +41,12 @@
       page: () => stage(pageHtml()),
       grid: () => tiles(Number(settings.gridColumns) || 0),
       accent: () => tiles(0),
+      // The strength slider shows the blur even while it is off
+      debug(item) {
+        const box = tiles(0);
+        if (settings.debugBlur || item.k === 'debugBlurPx') box.querySelectorAll('i').forEach(i => { i.style.filter = `blur(${Number(settings.debugBlurPx) || 0}px)`; });
+        return box;
+      },
       blur: () => stage(`${pageHtml()}<div class="blurred" style="backdrop-filter: blur(${px(settings.searchBgBlur)})"></div><div class="panel"></div>`),
 
       goon() {

@@ -40,7 +40,7 @@
       { title: 'Layout', items: [
         B('hideLeftSidebar', 'Hide left sidebar', 'Hides the site menu on the left.', page),
         B('hideRightColumn', 'Hide recommendations', 'Hides the suggested videos column.', { ...page, words: 'right column sidebar' }),
-        B('hideHeader', 'Hide header', 'Hides the top bar.', page),
+        B('hideHeader', 'Hide header', 'Hides the top bar until the pointer touches the top edge.', page),
         R('headerTopMargin', 'Top space', 'The gap left at the top when the header is hidden.', 'px', { ...page, sub: 'With no header', words: 'margin above content' }),
         R('pageMargin', 'Side margins', 'Space on each side. Only applies when both sidebars are hidden.', 'px', { ...page, sub: 'With no sidebars', words: 'page' }),
         R('gridColumns', 'Grid columns', 'Video cards per row. Auto keeps the site\'s own layout.', '', { sub: 'Cards per row', preview: 'grid' }),
@@ -124,6 +124,10 @@
         A('Clear watched history', 'Forgets which videos each performer appeared in.', I.trash, () => { const undo = palWipe(XRAY_APPEAR_KEY); showToast('Watched history cleared', 'trash', { undo }); }),
         A('Check page health', 'Looks for page elements the site may have renamed. The player and the action bar are only checked on pages with a video.', I.info,
           () => { runHealthCheck(); flagSet('healthRecheck', 1); evaluateAchievements(); palRender(true); }, { sub: palHealthStatus(), words: 'status again', pane: palHealthPane }),
+      ]},
+      { title: 'Developer', items: [
+        B('debugBlur', 'Debug blur', 'Blurs every image and video, so a screenshot can be shared.', { sub: 'For screenshots', words: 'censor hide privacy', preview: 'debug' }),
+        R('debugBlurPx', 'Debug blur strength', 'How strong the blur is. Videos get three times as much.', 'px', { icon: I.debugBlur, sub: 'Used while blur is on', words: 'screenshot', preview: 'debug' }),
       ]},
       { title: 'Info', items: [
         { t: 'info', id: 'info', icon: I.info, label: 'PMVHaven Enhancer', sub: 'Version ' + VERSION, desc: '', words: 'about shortcuts keys help backup', fullPane: palInfoPane },

@@ -28,7 +28,6 @@
     }
 
     /* Global Motion Design (explicit properties, not "all") */
-    header.header-glass, .h-16,
     aside.sidebar-container,
     .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\],
     .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\] > *,
@@ -234,15 +233,12 @@
     /* Sit above the goon action bar while it's visible, except over the open palette */
     html.pmv-goon-mode:not(.pmv-palette-open) #pmv-toast { bottom: var(--pmv-toast-goon-offset, 96px) !important; }
 
-    /* Hiding Header State */
-    html.pmv-hide-header header.header-glass,
-    html.pmv-hide-header .h-16,
-    html.pmv-goon-mode header.header-glass,
-    html.pmv-goon-mode .h-16 {
-      height: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important;
-      opacity: 0 !important; overflow: hidden !important; pointer-events: none !important;
-      transform: translateY(-30px) !important;
-    }
+    /* Debug blur: every image and video, for screenshots that can be shared. The logo stays; the ambient canvas has its own blur. */
+    html.pmv-debug-blur :is(img, canvas, iframe, [style*="background-image"], [style*="url("]):not(header.header-glass a[href="/"] > img, #pmv-ambient canvas) { filter: blur(var(--pmv-debug-blur)) !important; }
+    /* Large media needs more blur to hide as much */
+    html.pmv-debug-blur video { filter: blur(calc(var(--pmv-debug-blur) * 3)) !important; }
+
+    /* Hiding Header State: the bar itself is in 12-header.js */
     html.pmv-hide-header:not(.pmv-goon-mode) main.main-content,
     html.pmv-hide-header:not(.pmv-goon-mode) .main-content { padding-top: var(--pmv-header-margin) !important; }
 
