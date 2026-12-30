@@ -5,16 +5,18 @@
     if (!f) return;
     const label = r && !r.skip ? palActLabel(r) : '';
     const left = [[['↑', '↓'], 'Move']];
+    if (palAdjustable(r) && !PAL.input.value) left.push([['←', '→'], 'Change']);
     if (label) left.push([['Enter'], label]);
-    DS.footer(f, left, [[['Esc'], 'Close']]);
+    const nested = PAL.mode || PAL.historyView || PAL.watchLaterView || PAL.favoritesView;
+    DS.footer(f, left, [[['Esc'], PAL.input.value ? 'Clear' : nested ? 'Back' : 'Close']]);
   }
 
   function palModeUi(p) {
     const prefix = p.prefix || PAL.mode || '';
     if (prefix && PAL.mode !== prefix) PAL.mode = prefix;
     const label = { '/': 'Search', '>': 'Commands', '@': 'Models', '#': 'Tags', '~': 'Music' }[prefix] || '';
-    const page = prefix === '>' && (PAL.view === 'ach' ? { title: 'Achievements' } : palSectionById(PAL.view || PAL.settingsView));
-    PAL.chip.textContent = page ? page.title : label;
+    const page = prefix === '>' && (PAL.view === 'ach' || !(PAL.input && PAL.input.value)) && { settings: 'Settings', font: 'Site font', ach: 'Achievements' }[PAL.view];
+    PAL.chip.textContent = page || label;
     PAL.chip.hidden = !label;
     // Hide the quick-prefix buttons once a mode is active or the user is typing
     PAL.prefixRow.hidden = !!(PAL.mode || (PAL.input && PAL.input.value));
@@ -241,10 +243,11 @@
 
   function palEscape() {
     // Nested views first → clear query/mode → close palette
-    if (PAL.settingsView || PAL.view) {
-      PAL.settingsView = null;
-      PAL.view = null;
-      palRender(false);
+    if (PAL.mode === '>' && PAL.input.value) {
+      PAL.input.value = '';
+      palOnInput();
+    } else if (PAL.view) {
+      palLeaveView();
     } else if (PAL.openFlyoutId) {
       PAL.openFlyoutId = null;
       palRender(true);
@@ -290,10 +293,10 @@
         <button type="button" data-prefix="#"><b>#</b>Tags</button>
         <button type="button" data-prefix="~"><b>~</b>Music</button>
       </div>
-      <div class="pmv-pal-filters-bar" id="pmv-pal-filters-bar"></div>
+      <div class="pmv-pal-filters-bar ds-root" id="pmv-pal-filters-bar"></div>
       <div class="pmv-pal-body">
-        <div class="pmv-pal-list" id="pmv-pal-list" role="listbox"></div>
-        <div class="pmv-pal-detail" id="pmv-pal-detail"></div>
+        <div class="pmv-pal-list ds-root" id="pmv-pal-list" role="listbox"></div>
+        <div class="pmv-pal-detail ds-detail" id="pmv-pal-detail"></div>
       </div>
       <div class="ds-panel-foot" id="pmv-pal-foot"></div>`;
     backdrop.appendChild(box);
@@ -349,9 +352,9 @@
       if (e.isComposing) return;
       if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !PAL.input.value) {
         const r = PAL.rows[PAL.index];
-        if (r && r.t === 'set' && (r.item.t === 'range' || r.item.t === 'enum')) {
+        if (palAdjustable(r)) {
           e.preventDefault();
-          palNudge(r, e.key === 'ArrowLeft' ? -1 : 1);
+          palNudge(r.item, e.key === 'ArrowLeft' ? -1 : 1);
           return;
         }
       }
@@ -366,11 +369,9 @@
         e.stopPropagation();
         palEscape();
       } else if (e.key === 'Backspace' && !PAL.input.value) {
-        if (PAL.settingsView || PAL.view) {
+        if (PAL.view) {
           e.preventDefault();
-          PAL.settingsView = null;
-          PAL.view = null;
-          palRender(false);
+          palLeaveView();
         } else if (PAL.modelView || PAL.historyView || PAL.watchLaterView || PAL.favoritesView || PAL.musicView || PAL.mode) {
           e.preventDefault();
           PAL.modelView = null;
@@ -417,6 +418,14 @@
       PAL.openFlyoutId = null;
       palRender(true);
     });
+
+    // In the ">" mode the pointer selects, so the pane follows it. Achievements keep their grid.
+    PAL.list.addEventListener('pointermove', e => {
+      if (PAL.mode !== '>' || PAL.view === 'ach' || PAL.dragging || e.buttons || e.pointerType !== 'mouse' || (!e.movementX && !e.movementY)) return;
+      const row = e.target.closest('.pmv-pal-row');
+      if (row && Number(row.dataset.i) !== PAL.index) palSelect(Number(row.dataset.i), false);
+    });
+    ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { PAL.dragging = false; }, true));
 
     PAL.list.addEventListener('scroll', () => {
       const nearBottom = PAL.list.scrollTop + PAL.list.clientHeight > PAL.list.scrollHeight - 60;

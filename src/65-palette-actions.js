@@ -270,23 +270,46 @@
     palRender(false);
   }
 
+  function palSelectKey(key) {
+    const i = PAL.rows.findIndex(r => !r.skip && palKey(r) === key);
+    if (i >= 0) palSelect(i, true);
+  }
+
+  /** Opens a page of the ">" mode: settings, font or ach. */
+  function palOpenView(view) {
+    PAL.mode = '>';
+    PAL.view = view;
+    PAL.input.value = '';
+    palOnInput();
+    if (view === 'font') palSelectKey('set:font:' + settings.fontFamily);
+    if (view === 'settings') palStep(1); // past Back
+  }
+
+  /** One page back, to the row that opened it. */
+  function palLeaveView() {
+    const from = PAL.view;
+    PAL.view = from === 'font' ? 'settings' : null;
+    palRender(false);
+    palSelectKey(from === 'font' ? 'set:fontFamily' : 'view:' + (from === 'ach' ? 'Achievements' : 'Settings'));
+  }
+
   function palActivate() {
     const r = PAL.rows[PAL.index];
     if (!r || r.skip) return;
     switch (r.t) {
-      case 'sec': PAL.settingsView = r.id; PAL.view = null; PAL.input.value = ''; palRender(false); return;
       case 'view':
         if (r.id === 'watched') return openHistoryView();
-        PAL.view = r.id; PAL.settingsView = null; PAL.input.value = ''; palRender(false); return;
-      case 'back': PAL.settingsView = null; PAL.view = null; palRender(false); return;
+        return palOpenView(r.id);
+      case 'back': return palLeaveView();
       case 'set': {
         const it = r.item;
+        const field = PAL.list.querySelector('.pmv-pal-row.sel .ds-row-end input');
         if (it.t === 'bool') return save(it.k, !settings[it.k]);
-        if (it.t === 'enum' || it.t === 'range') return palNudge(r, 1);
+        if (it.t === 'enum' || it.t === 'color') return palNudge(it, 1, true);
         if (it.t === 'act') return it.run();
-        // text and color: the detail pane holds the editor
-        palDetail(r);
-        { const inp = PAL.detail.querySelector('.pmv-pal-edit-input'); if (inp) inp.focus(); }
+        if (it.t === 'page') return palOpenView(it.view);
+        if (it.t === 'text') return field.focus();
+        if (it.t === 'custom') return field.click();
         return;
       }
       case 'video': return palGo(palVideoUrl(r.v));
@@ -317,7 +340,6 @@
         palOnInput();
         return;
       case 'cmd':
-        if (r.tog) { try { r.run(); } catch (_) {} palRender(true); return; }
         closeFloatSearch(); try { r.run(); } catch (_) {} return;
       case 'model': return openModelView(r.name, r.image);
       case 'more':

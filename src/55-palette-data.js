@@ -14,7 +14,8 @@
     musicView: null, // { artist, song } when filtering by a track
     musicPopular: null, // cached GET /tags/popular?type=music
     musicPopularLoading: false,
-    settingsView: null, // section id when a settings section is open in the > mode
+    view: null, // open page of the > mode: settings | font | ach
+    dragging: false, // a slider is held, so the rows must not be drawn again
     historyView: false, // full watched-history list
     historyFilter: 'all', // all | today | resume
     historyModel: null, // performer name or null
@@ -156,6 +157,8 @@
   const PAL_ICONS = {
     x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
     left: '<path d="m15 18-6-6 6-6"/>',
     right: '<path d="m9 18 6-6-6-6"/>',
     cmd: '<path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/>',
@@ -204,10 +207,11 @@
     if (was !== now) requestAnimationFrame(() => requestAnimationFrame(() => { palDrawn[key] = now; paint(now); }));
   }
 
-  /** On/off switch. id keeps the list and the detail pane apart. */
+  /** On/off switch. */
   function palSwitch(id, label, on, onClick) {
-    const b = palEl('button', 'pmv-pal-tog');
+    const b = palEl('button', 'ds-switch');
     b.type = 'button';
+    b.tabIndex = -1;
     b.setAttribute('role', 'switch');
     b.setAttribute('aria-label', label);
     b.appendChild(palEl('i'));
@@ -218,7 +222,7 @@
 
   /** Segmented control for 2 to 4 options: [[value, label], ...]. */
   function palSegment(id, label, options, current, onPick) {
-    const g = palEl('div', 'pmv-pal-seg');
+    const g = palEl('div', 'ds-seg');
     g.setAttribute('role', 'group');
     g.setAttribute('aria-label', label);
     g.style.setProperty('--n', String(options.length));
@@ -231,10 +235,7 @@
       return b;
     });
     const idx = Math.max(0, options.findIndex(([v]) => v === current));
-    palMoveFrom(id, idx, i => {
-      g.style.setProperty('--i', String(i));
-      btns.forEach((b, n) => { b.classList.toggle('on', n === i); b.setAttribute('aria-pressed', String(n === i)); });
-    });
+    palMoveFrom(id, idx, i => btns.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i))));
     return g;
   }
 
@@ -279,65 +280,25 @@
   }
 
 
-  // Command groups for the ">" mode. Setting toggles show On/Off and read the same
-  // settings object the panel writes to, so both places stay in sync.
   function palIsOpen() {
     const b = document.getElementById('pmv-float-search-backdrop');
     return !!(b && b.classList.contains('open'));
   }
 
-  function palCommandGroups(q) {
-    const tog = (label, hint, icon, key, run) => ({
-      t: 'cmd', label, hint, icon, tog: true,
-      run: run || toggle(key),
-      on: () => !!settings[key],
-    });
-    const act = (label, hint, icon, run) => ({ t: 'cmd', label, hint, icon, run });
+  function palCommands() {
+    const unlocked = ACHIEVEMENTS.filter(x => isUnlocked(x.id)).length;
     const xrayIcon = '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="3"/><path d="M7 21v-1a5 5 0 0 1 10 0v1"/>';
-    const nav = PAL_NAV.map(([label, path, inner]) => ({
-      t: 'cmd', label, hint: path, icon: inner,
-      run: () => window.open('https://pmvhaven.com' + path, '_blank', 'noopener'),
-    }));
-    const groups = [
-      { label: 'Navigate', rows: nav },
-      { label: 'Layout', rows: [
-        tog('Left sidebar', 'S', TOAST_ICONS.hideLeftSidebar, 'hideLeftSidebar', () => palHotkey('s')),
-        tog('Recommendations', 'R', TOAST_ICONS.hideRightColumn, 'hideRightColumn', () => palHotkey('r')),
-        tog('Header', 'H', TOAST_ICONS.hideHeader, 'hideHeader', () => palHotkey('h')),
-        tog('Ambient glow', 'A', TOAST_ICONS.sparkles, 'ambientMode', () => palHotkey('a')),
-        tog('Theater mode', 'T', TOAST_ICONS.theaterMode, 'theaterMode', () => palHotkey('t')),
-        tog('Reduced motion', 'Look', TOAST_ICONS.sliders, 'reducedMotion'),
-        tog('Per-page profiles', 'Layout', TOAST_ICONS.sliders, 'perPageProfiles'),
-      ]},
-      { label: 'Goon', rows: [
-        tog('Goon mode', 'G', TOAST_ICONS.goonMode, 'goonMode', () => palHotkey('g')),
-        tog('Action-bar auto-hide', 'Goon', TOAST_ICONS.goonMode, 'goonAutoHide'),
-      ]},
-      { label: 'X-Ray', rows: [
-        act('Open X-Ray spotlight', 'X', xrayIcon, () => palHotkey('x')),
-        tog('X-Ray on pause', 'X-Ray', xrayIcon, 'xrayEnabled'),
-        tog('X-Ray auto-spotlight', 'X-Ray', xrayIcon, 'xrayAutoSpotlight'),
-        tog('Watched history', 'X-Ray', xrayIcon, 'xrayHistory'),
-      ]},
-      { label: 'Favorites', rows: [
-        tog('Favorite cue', 'Favorites', TOAST_ICONS.heart, 'favCue'),
-        tog('Favorites first', 'Favorites', TOAST_ICONS.heart, 'favFirst'),
-      ]},
-      { label: 'Playback', rows: [
-        tog('Auto Picture-in-Picture', 'P', TOAST_ICONS.autoPip, 'autoPip'),
-        tog('Playlist queue', 'Q', TOAST_ICONS.plHidden, 'plHidden', () => palHotkey('q')),
-      ]},
-      { label: 'Tools', rows: [
-        tog('Session timer', 'C', TOAST_ICONS.clock, 'showSessionTimer', () => palHotkey('c')),
-        act('Reset session timer', 'Session', TOAST_ICONS.clock, () => { resetSessionGoalProgress(); showToast('Session timer reset', 'clock'); }),
-        act('Toggle metronome', 'M', TOAST_ICONS.metro, () => palHotkey('m')),
-        act('Tap tempo (BPM)', 'B', TOAST_ICONS.metroBpm, () => palHotkey('b')),
-        act('Keyboard shortcuts', '?', TOAST_ICONS.info, () => palHotkey('?')),
-      ]},
+    return [
+      { t: 'view', id: 'settings', label: 'Settings', sub: 'Appearance, layout, player, X-Ray', desc: 'Every setting, by section. You can also type its name from here.', words: 'preferences options', icon: TOAST_ICONS.sliders },
+      { t: 'view', id: 'ach', label: 'Achievements', sub: unlocked + ' of ' + ACHIEVEMENTS.length + ' unlocked', words: 'trophy', icon: TROPHY_ICON },
+      { t: 'cmd', label: 'Open X-Ray spotlight', desc: 'Shows who is in the video. Same as pressing X.', words: 'performers', icon: xrayIcon, run: () => palHotkey('x') },
+      { t: 'cmd', label: 'Keyboard shortcuts', desc: 'Shows every hotkey on the page. Same as pressing ?.', words: 'keys help', icon: TOAST_ICONS.info, run: () => palHotkey('?') },
     ];
-    if (!q) return groups;
-    return groups
-      .map(g => ({ label: g.label, rows: g.rows.filter(c => c.label.toLowerCase().includes(q)) }))
-      .filter(g => g.rows.length);
   }
 
+  function palLinks() {
+    return PAL_NAV.map(([label, path, icon]) => ({
+      t: 'cmd', label, sub: 'pmvhaven.com' + path, desc: 'Opens in a new tab.', icon,
+      run: () => window.open('https://pmvhaven.com' + path, '_blank', 'noopener'),
+    }));
+  }
