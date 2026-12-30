@@ -474,11 +474,8 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     .border-orange-500, .ring-orange-500 { border-color: var(--pmv-accent) !important; }
     .text-orange-500, .text-orange-400 { color: var(--pmv-accent) !important; }
 
-    /* Remove bottom gradient overlay */
-    div[data-v-94433cfa].bg-gradient-to-t.from-black\\/90.via-black\\/80.to-transparent {
-      background-image: none !important;
-      background: transparent !important;
-    }
+    /* The site relies on the player box to clip its bar, but ambient light needs that box unclipped */
+    .controls-bar-wrapper:not(.hls-player-fullscreen *) > .bg-gradient-to-t { border-radius: 0 0 8px 8px; }
 
     /* Player bar: recolor the site's orange to the accent (scoped to the video container) */
     :is(.video-player-container, .hls-player-wrapper) .hover\\:bg-orange-500\\/20:hover { background-color: color-mix(in srgb, var(--pmv-accent) 20%, transparent) !important; }
@@ -1436,11 +1433,11 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       border-radius: 0 0 8px 8px;
       background: linear-gradient(to top, rgba(0,0,0,.88) 0%, rgba(0,0,0,.62) 30%, rgba(0,0,0,.28) 70%, rgba(0,0,0,0) 100%);
       opacity: 0;
-      transition: opacity .35s ease;
+      transition: opacity .3s ease-out;
     }
+    /* Follows the site's controls, which hide when the pointer rests, instead of :hover */
     .pmv-xr-box.pmv-xr-shade-on::after,
-    .pmv-xr-box:hover::after { opacity: 1; }
-    .pmv-xr-host:hover > #pmv-xr-shade { opacity: 1; }
+    .pmv-xr-box:has(.controls-bar-wrapper.controls-visible)::after { opacity: 1; }
 
     /* Dim and blur under the spotlight ease in together with the card */
     .pmv-xr-scrim {
@@ -3760,7 +3757,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     console.log(`[PMV X-Ray] Showing ${unique.length} performer(s) from ${names.length} name(s):`, unique.map(p => p.name));
   }
 
-  /** Shade under the seekbar: on while X-Ray is up; hovering the player adds it through CSS. */
+  /** Shade under the seekbar: on while X-Ray is up; CSS also shows it with the player controls. */
   function setXrayShade(on) {
     document.querySelectorAll('.pmv-xr-box').forEach(b => b.classList.toggle('pmv-xr-shade-on', !!on));
   }

@@ -107,6 +107,24 @@ let failed = 0; const ok = (pass, name) => { if (!pass) failed++; console.log((p
   await page.mouse.move(600, 600);
   await page.waitForTimeout(100);
   ok(await tip() === null, 'the tooltip leaves with the pointer');
+
+  // Player shade: follows the site's controls, not the pointer. The markup and classes are the site's.
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', `<style>.controls-hidden { opacity: 0 }</style>
+      <div id="t-box" class="pmv-xr-box" style="position:fixed;left:100px;top:100px;width:600px;height:340px">
+        <div class="hls-player-wrapper"><div class="controls-bar-wrapper controls-visible"><div></div><div class="bg-gradient-to-t">bar</div></div></div>
+      </div>`);
+  });
+  const shade = async (cls, wrap = 'hls-player-wrapper') => {
+    await page.evaluate(([c, w]) => { const b = document.querySelector('#t-box .controls-bar-wrapper'); b.className = 'controls-bar-wrapper ' + c; b.parentElement.className = w; }, [cls, wrap]);
+    await page.waitForTimeout(450);
+    return page.evaluate(() => [getComputedStyle(document.getElementById('t-box'), '::after').opacity, getComputedStyle(document.querySelector('#t-box .bg-gradient-to-t')).borderRadius].join(' / '));
+  };
+  await page.mouse.move(400, 250);
+  ok(await shade('controls-visible') === '1 / 0px 0px 8px 8px', 'the shade shows with the controls, and the bar has the corners of the video');
+  ok((await shade('controls-hidden')).startsWith('0 '), 'the shade leaves with the controls while the pointer stays on the video');
+  ok((await shade('controls-visible', 'hls-player-wrapper hls-player-fullscreen')).endsWith('/ 0px'), 'the bar has square corners in fullscreen');
+  await page.evaluate(() => document.getElementById('t-box').remove());
   ok(!errors.length, 'no page errors ' + errors.join(' | '));
   await browser.close();
   process.exitCode = failed ? 1 : 0;
