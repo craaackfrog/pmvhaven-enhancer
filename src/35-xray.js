@@ -1348,7 +1348,7 @@
     console.log(`[PMV X-Ray] Showing ${unique.length} performer(s) from ${names.length} name(s):`, unique.map(p => p.name));
   }
 
-  /** Shade under the seekbar: on while X-Ray is up; hovering the player adds it through CSS. */
+  /** Shade under the seekbar: on while X-Ray is up; CSS also shows it with the player controls. */
   function setXrayShade(on) {
     document.querySelectorAll('.pmv-xr-box').forEach(b => b.classList.toggle('pmv-xr-shade-on', !!on));
   }
