@@ -233,6 +233,11 @@
     /* Sit above the goon action bar while it's visible, except over the open palette */
     html.pmv-goon-mode:not(.pmv-palette-open) #pmv-toast { bottom: var(--pmv-toast-goon-offset, 96px) !important; }
 
+    /* Debug blur: every image and video, for screenshots that can be shared. The logo stays; the ambient canvas has its own blur. */
+    html.pmv-debug-blur :is(img, canvas, iframe, [style*="background-image"], [style*="url("]):not(header.header-glass a[href="/"] > img, #pmv-ambient canvas) { filter: blur(var(--pmv-debug-blur)) !important; }
+    /* Large media needs more blur to hide as much */
+    html.pmv-debug-blur video { filter: blur(calc(var(--pmv-debug-blur) * 3)) !important; }
+
     /* Hiding Header State: the bar itself is in 12-header.js */
     html.pmv-hide-header:not(.pmv-goon-mode) main.main-content,
     html.pmv-hide-header:not(.pmv-goon-mode) .main-content { padding-top: var(--pmv-header-margin) !important; }

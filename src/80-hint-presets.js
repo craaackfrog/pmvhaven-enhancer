@@ -64,6 +64,7 @@
     ],
     appearance: [
       ['searchBgBlur', 'Search Backdrop Blur', 0, 30, 1],
+      ['debugBlurPx', 'Debug blur strength', 2, 40, 2],
     ],
     metro: [
       ['metroBpm', 'Tempo (BPM)', 40, 200, 1, 'Beats per minute'],

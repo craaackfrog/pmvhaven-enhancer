@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PMVHaven Enhancer
 // @namespace    pmvhaven-enhancer
-// @version      4.16.0
+// @version      4.17.0
 // @description  PMVHaven layout, player, search, X-Ray, metronome, session goals, tap-to-BPM
 // @author       crackfrog
 // @match        https://pmvhaven.com/*
@@ -22,7 +22,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '4.16.0';
+  const VERSION = '4.17.0';
 
 // enhancer-ui 0.3.0 sha256:ac12cd2b633998ed6399c5481fc58d7491ca0bb0330b0832c90a46e5de355efe Generated file: edit the enhancer-ui repo instead.
 const DS = (() => {
@@ -422,6 +422,8 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     searchBgBlur: 12,
     reducedMotion: false,
     sounds: true,
+    debugBlur: false,
+    debugBlurPx: 16,
     perPageProfiles: false,
     goonBtnLike: true,
     goonBtnDislike: true,
@@ -513,6 +515,8 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     goonBtnReport: 'Report button',
     reducedMotion: 'Reduce motion',
     sounds: 'Sound effects',
+    debugBlur: 'Debug blur',
+    debugBlurPx: 'Debug blur strength',
     perPageProfiles: 'Per-page settings',
     xrayEnabled: 'X-Ray overlay',
     tpdbToken: 'ThePornDB token',
@@ -816,6 +820,11 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     @media (prefers-reduced-motion: reduce) { .pmv-toast-bar { display: none; } }
     /* Sit above the goon action bar while it's visible, except over the open palette */
     html.pmv-goon-mode:not(.pmv-palette-open) #pmv-toast { bottom: var(--pmv-toast-goon-offset, 96px) !important; }
+
+    /* Debug blur: every image and video, for screenshots that can be shared. The logo stays; the ambient canvas has its own blur. */
+    html.pmv-debug-blur :is(img, canvas, iframe, [style*="background-image"], [style*="url("]):not(header.header-glass a[href="/"] > img, #pmv-ambient canvas) { filter: blur(var(--pmv-debug-blur)) !important; }
+    /* Large media needs more blur to hide as much */
+    html.pmv-debug-blur video { filter: blur(calc(var(--pmv-debug-blur) * 3)) !important; }
 
     /* Hiding Header State: the bar itself is in 12-header.js */
     html.pmv-hide-header:not(.pmv-goon-mode) main.main-content,
@@ -2089,6 +2098,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     theaterMode: '<rect width="20" height="12" x="2" y="6" rx="2"/>',
     goonMode: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
     hideLeftSidebar: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+    debugBlur: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61M2 2l20 20"/>',
     hideHeader: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/>',
     hideRightColumn: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>',
     plHidden: '<path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/><path d="m16 12 5 3-5 3v-6Z"/>',
@@ -2533,12 +2543,21 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     save('plCollapsed', !settings.plCollapsed, false);
   }
 
+  function applyDebugBlur() {
+    const root = document.documentElement;
+    root.classList.toggle('pmv-debug-blur', !!settings.debugBlur);
+    root.style.setProperty('--pmv-debug-blur', `${Number(settings.debugBlurPx) || 0}px`);
+  }
+  applyDebugBlur(); // before the page draws, so no picture shows unblurred while it loads
+
   function apply() {
     const root = document.documentElement;
     const s = settings;
 
     // Defensive: Theater and Goon never both on (e.g. after a cross-tab race)
     if (s.goonMode && s.theaterMode) s.theaterMode = false;
+
+    applyDebugBlur();
 
     // CSS variables (single source of truth; the static stylesheet only references them)
     root.style.setProperty('--ds-font', cssFont(s.fontFamily));
@@ -5902,6 +5921,10 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
         A('Check page health', 'Looks for page elements the site may have renamed. The player and the action bar are only checked on pages with a video.', I.info,
           () => { runHealthCheck(); flagSet('healthRecheck', 1); evaluateAchievements(); palRender(true); }, { sub: palHealthStatus(), words: 'status again', pane: palHealthPane }),
       ]},
+      { title: 'Developer', items: [
+        B('debugBlur', 'Debug blur', 'Blurs every image and video, so a screenshot can be shared.', { sub: 'For screenshots', words: 'censor hide privacy', preview: 'debug' }),
+        R('debugBlurPx', 'Debug blur strength', 'How strong the blur is. Videos get three times as much.', 'px', { icon: I.debugBlur, sub: 'Used while blur is on', words: 'screenshot', preview: 'debug' }),
+      ]},
       { title: 'Info', items: [
         { t: 'info', id: 'info', icon: I.info, label: 'PMVHaven Enhancer', sub: 'Version ' + VERSION, desc: '', words: 'about shortcuts keys help backup', fullPane: palInfoPane },
       ]},
@@ -6309,6 +6332,12 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
       page: () => stage(pageHtml()),
       grid: () => tiles(Number(settings.gridColumns) || 0),
       accent: () => tiles(0),
+      // The strength slider shows the blur even while it is off
+      debug(item) {
+        const box = tiles(0);
+        if (settings.debugBlur || item.k === 'debugBlurPx') box.querySelectorAll('i').forEach(i => { i.style.filter = `blur(${Number(settings.debugBlurPx) || 0}px)`; });
+        return box;
+      },
       blur: () => stage(`${pageHtml()}<div class="blurred" style="backdrop-filter: blur(${px(settings.searchBgBlur)})"></div><div class="panel"></div>`),
 
       goon() {
@@ -8625,6 +8654,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     ],
     appearance: [
       ['searchBgBlur', 'Search Backdrop Blur', 0, 30, 1],
+      ['debugBlurPx', 'Debug blur strength', 2, 40, 2],
     ],
     metro: [
       ['metroBpm', 'Tempo (BPM)', 40, 200, 1, 'Beats per minute'],

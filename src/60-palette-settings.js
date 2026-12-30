@@ -125,6 +125,10 @@
         A('Check page health', 'Looks for page elements the site may have renamed. The player and the action bar are only checked on pages with a video.', I.info,
           () => { runHealthCheck(); flagSet('healthRecheck', 1); evaluateAchievements(); palRender(true); }, { sub: palHealthStatus(), words: 'status again', pane: palHealthPane }),
       ]},
+      { title: 'Developer', items: [
+        B('debugBlur', 'Debug blur', 'Blurs every image and video, so a screenshot can be shared.', { sub: 'For screenshots', words: 'censor hide privacy', preview: 'debug' }),
+        R('debugBlurPx', 'Debug blur strength', 'How strong the blur is. Videos get three times as much.', 'px', { icon: I.debugBlur, sub: 'Used while blur is on', words: 'screenshot', preview: 'debug' }),
+      ]},
       { title: 'Info', items: [
         { t: 'info', id: 'info', icon: I.info, label: 'PMVHaven Enhancer', sub: 'Version ' + VERSION, desc: '', words: 'about shortcuts keys help backup', fullPane: palInfoPane },
       ]},

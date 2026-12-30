@@ -43,6 +43,17 @@ let failed = 0; const ok = (pass, name) => { if (!pass) failed++; console.log((p
   ok(listed[0] === 'Back' && listed.at(-1) === 'PMVHaven Enhancer' && listed.slice(1).every((t) => all.includes(t)), 'the page ends with Info, and ">" has all of it');
   const cut = await page.$$eval('.pmv-pal-t, .pmv-pal-s', (texts) => texts.filter((n) => n.scrollWidth > n.clientWidth).map((n) => n.textContent));
   ok(!cut.length, 'no text is cut off ' + cut);
+
+  await page.evaluate(() => { document.querySelector('main').innerHTML = '<img id="t-img"><video id="t-vid"></video>'; });
+  const blurs = () => page.evaluate(() => ['t-img', 't-vid'].map((id) => getComputedStyle(document.getElementById(id)).filter).join());
+  const debug = row('Debug blur').locator('[role=switch]');
+  await debug.click();
+  await wait();
+  ok(await blurs() === 'blur(16px),blur(48px)' && await stored('debugBlur') === true, 'Debug blur covers images and videos: ' + await blurs());
+  await shot('debug-blur');
+  await debug.click();
+  await wait();
+  ok(await blurs() === 'none,none', 'and turns off again');
   const over = await page.$$eval('.ds-row-end', (ends) => ends.filter((n) => n.getBoundingClientRect().right > n.closest('.pmv-pal-list').getBoundingClientRect().right - 8 || n.offsetHeight > 56).length);
   ok(!over, 'every control fits in its row');
   await shot('settings');
