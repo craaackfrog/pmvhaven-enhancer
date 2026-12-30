@@ -23,6 +23,7 @@
     window.addEventListener('keydown', onUserActivity, true);
 
     initShake();
+    labelHeader();
 
     // X-Ray pause / play
     document.addEventListener('pause', (e) => {
@@ -45,6 +46,7 @@
       requestAnimationFrame(() => {
         queued = false;
         syncPlaylistDom();
+        labelHeader();
         if (goonActive()) markGoonActionBar();
         if (settings.ambientMode) handleAmbient();
       });

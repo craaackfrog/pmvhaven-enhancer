@@ -67,7 +67,7 @@
     { label: 'Left sidebar', sel: 'aside.sidebar-container', scope: 'page' },
     { label: 'Main content', sel: 'main.main-content, .main-content', scope: 'page' },
     { label: 'Two-column layout', sel: '.grid.grid-cols-1[class*="grid-cols-[1fr_"]', scope: 'page' },
-    { label: 'Header', sel: 'header.header-glass, .h-16', scope: 'page' },
+    { label: 'Header', sel: 'header.header-glass', scope: 'page' },
     { label: 'Video player', sel: '.video-player-container, .hls-player-wrapper, .w-full.bg-black.rounded-lg.overflow-hidden.relative', scope: 'video' },
     { label: 'Goon action bar', test: () => !!document.getElementById('pmv-goon-actions-host'), scope: 'goon' },
   ];

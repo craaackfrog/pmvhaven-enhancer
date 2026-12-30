@@ -32,7 +32,7 @@
       { id: 'layout', title: 'Layout', items: [
         B('hideLeftSidebar', 'Hide left sidebar', 'Hides the site menu on the left.'),
         B('hideRightColumn', 'Hide recommendations', 'Hides the suggested videos column.'),
-        B('hideHeader', 'Hide header', 'Hides the top bar.'),
+        B('hideHeader', 'Hide header', 'Hides the top bar until the pointer touches the top edge.'),
         R('gridColumns', 'Grid columns', 'Cards per row. 0 keeps the site\'s own layout.', 'cols'),
         R('pageMargin', 'Side margins', 'Space on each side. Only applies when both sidebars are hidden.', 'px'),
         R('headerTopMargin', 'Space above content', 'Gap left at the top when the header is hidden.', 'px'),
