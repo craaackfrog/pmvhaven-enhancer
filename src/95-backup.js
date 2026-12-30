@@ -77,7 +77,7 @@
   const HOTKEYS = {
     arrowleft: () => seekBy(-5),
     arrowright: () => seekBy(5),
-    s: toggle('hideLeftSidebar'),
+    s: () => setSiteMenu(!siteMenuOpen()),
     r: toggle('hideRightColumn'),
     h: toggle('hideHeader'),
     a: toggle('ambientMode'),
@@ -93,7 +93,7 @@
     m: () => toggleMetronome(),
     b: () => tapForBpm(),
     '?': () => { try { flagSet('helpOpened', 1); evaluateAchievements(); } catch(_){} toggleHotkeyHelp(); },
-    escape: () => { if (xrayIsOpen()) return closeXraySpotlight(); if (hotkeyHelpEl) toggleHotkeyHelp(); },
+    escape: () => { if (siteMenuOpen()) return setSiteMenu(false); if (xrayIsOpen()) return closeXraySpotlight(); if (hotkeyHelpEl) toggleHotkeyHelp(); },
     '[': () => { try { flagSet('queueStep', 1); evaluateAchievements(); } catch(_){} stepQueue(-1); },
     ']': () => { try { flagSet('queueStep', 1); evaluateAchievements(); } catch(_){} stepQueue(1); },
     j: () => { try { flagSet('queueTop', 1); evaluateAchievements(); } catch(_){} scrollQueueTop(); },
@@ -170,7 +170,6 @@
 
   function registerMenus() {
     [
-      ['Toggle left sidebar', 'hideLeftSidebar'],
       ['Toggle recommendations', 'hideRightColumn'],
       ['Toggle header', 'hideHeader'],
       ['Toggle ambient mode', 'ambientMode'],

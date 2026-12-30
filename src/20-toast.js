@@ -25,7 +25,6 @@
     key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
     theaterMode: '<rect width="20" height="12" x="2" y="6" rx="2"/>',
     goonMode: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
-    hideLeftSidebar: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
     debugBlur: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61M2 2l20 20"/>',
     hideHeader: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/>',
     hideRightColumn: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>',
@@ -199,7 +198,7 @@
 
   /** Human-readable status line for an intentional change. */
   /** Layout toggles read as hidden/shown rather than on/off. */
-  const VISIBILITY_KEYS = new Set(['hideLeftSidebar', 'hideHeader', 'hideRightColumn', 'plHidden']);
+  const VISIBILITY_KEYS = new Set(['hideHeader', 'hideRightColumn', 'plHidden']);
   function stateText(key, value) {
     if (VISIBILITY_KEYS.has(key)) return value ? 'hidden' : 'shown';
     return `turned ${value ? 'on' : 'off'}`;
@@ -266,7 +265,7 @@
         achSession.metroBpmChanged = true;
         noteMetroBpm(value);
       }
-      if (goonActive() && settings.hideLeftSidebar && settings.hideRightColumn && settings.hideHeader) {
+      if (goonActive() && settings.hideRightColumn && settings.hideHeader) {
         flagSet('fullVoid', 1);
       }
       evaluateAchievements();

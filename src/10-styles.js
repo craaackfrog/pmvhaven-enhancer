@@ -28,7 +28,6 @@
     }
 
     /* Global Motion Design (explicit properties, not "all") */
-    aside.sidebar-container,
     .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\],
     .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\] > *,
     main.main-content, .main-content,
@@ -49,20 +48,18 @@
     #pmv-float-search, #pmv-float-search *,
     #pmv-hint-root, #pmv-hint-root *,
     #pmv-toast { font-family: var(--pmv-font) !important; }
-    .bg-orange-500, .bg-\\[\\#f97316\\], button.bg-orange-500, .ad-btn, a.bg-orange-500, .bg-orange-400 { background-color: var(--pmv-accent) !important; }
-    .border-orange-500, .ring-orange-500 { border-color: var(--pmv-accent) !important; }
-    .text-orange-500, .text-orange-400 { color: var(--pmv-accent) !important; }
-
     /* The site relies on the player box to clip its bar, but ambient light needs that box unclipped */
     .controls-bar-wrapper:not(.hls-player-fullscreen *) > .bg-gradient-to-t { border-radius: 0 0 8px 8px; }
 
-    /* Player bar: recolor the site's orange to the accent (scoped to the video container) */
-    :is(.video-player-container, .hls-player-wrapper) .hover\\:bg-orange-500\\/20:hover { background-color: color-mix(in srgb, var(--pmv-accent) 20%, transparent) !important; }
-    :is(.video-player-container, .hls-player-wrapper) .hover\\:bg-orange-500\\/80:hover { background-color: color-mix(in srgb, var(--pmv-accent) 80%, transparent) !important; }
-    :is(.video-player-container, .hls-player-wrapper) .bg-gradient-to-r.from-orange-500 {
-      background-image: linear-gradient(to right, var(--pmv-accent), color-mix(in srgb, var(--pmv-accent) 70%, #000)) !important;
+    /* The rest of the site's orange is recolored in 14-site-accent.js */
+    :is(.video-player-container, .hls-player-wrapper) .bg-gradient-to-r.from-orange-500 { background-image: none !important; background-color: var(--ds-accent) !important; }
+    /* The icon that flashes in the middle on play and pause */
+    :is(.video-player-container, .hls-player-wrapper) .w-20.h-20.rounded-full {
+      width: 72px; height: 72px; border: 1px solid var(--ds-line-glass-strong); background: var(--ds-glass-btn); box-shadow: 0 12px 40px rgba(0, 0, 0, .5); color: var(--ds-accent);
     }
-    :is(.video-player-container, .hls-player-wrapper) .bg-orange-400 { background-color: var(--pmv-accent) !important; }
+    :is(.video-player-container, .hls-player-wrapper) .w-20.h-20.rounded-full svg { color: inherit; font-size: 32px !important; }
+    :is(.video-player-container, .hls-player-wrapper) button[title^="Play/Pause"] { border-radius: 50%; background: var(--ds-accent) !important; color: var(--ds-on-accent); }
+    :is(.video-player-container, .hls-player-wrapper) button[title^="Play/Pause"]:hover { filter: brightness(1.1); }
     /* Mobile skip buttons on the player: hover uses the accent color */
     button[title^="Skip "]:hover { background-color: color-mix(in srgb, var(--pmv-accent) 80%, transparent) !important; }
     :is(.video-player-container, .hls-player-wrapper) .shadow-orange-500\\/30 { box-shadow: 0 0 10px color-mix(in srgb, var(--pmv-accent) 45%, transparent) !important; }
@@ -242,22 +239,10 @@
     html.pmv-hide-header:not(.pmv-goon-mode) main.main-content,
     html.pmv-hide-header:not(.pmv-goon-mode) .main-content { padding-top: var(--pmv-header-margin) !important; }
 
-    /* Hiding Sidebar State */
-    html.pmv-hide-sidebar aside.sidebar-container,
-    html.pmv-theater-mode aside.sidebar-container,
-    html.pmv-goon-mode aside.sidebar-container {
-      width: 0 !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important; border: none !important;
-      opacity: 0 !important; overflow: hidden !important; pointer-events: none !important;
-      transform: translateX(-30px) !important;
-    }
-    html.pmv-hide-sidebar div.flex.transition-all.duration-300,
-    html.pmv-theater-mode div.flex.transition-all.duration-300,
-    html.pmv-goon-mode div.flex.transition-all.duration-300 { margin-left: 0 !important; padding-left: 0 !important; }
-    html.pmv-hide-sidebar main.main-content,
-    html.pmv-theater-mode main.main-content,
-    html.pmv-goon-mode main.main-content {
-      margin-left: 0 !important; max-width: 100% !important; width: 100% !important; flex: 1 1 100% !important;
-    }
+    /* The site's sidebar is now the menu in the top bar, 26-site-menu.js */
+    aside.sidebar-container, .mobile-overlay { display: none !important; }
+    html:root main.main-content { margin-left: 0 !important; max-width: 100% !important; width: 100% !important; flex: 1 1 100% !important; }
+    html:root .ads-container { margin-left: 0 !important; }
 
     /* Hiding Right Column State */
     html.pmv-hide-right .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\],
@@ -575,6 +560,8 @@
     #pmv-float-search .ds-preview.stage { container-type: inline-size; }
     #pmv-float-search .ds-preview.font, #pmv-float-search .ds-preview.font * { font-family: var(--sample) !important; }
     #pmv-float-search .ds-preview.tiles.fixed { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+    .pmv-pv-logo { font-size: 44px !important; letter-spacing: -.02em; }
+    .pmv-pv-logo span { color: var(--ds-accent); }
     .pmv-pv { --u: calc(100cqw / 1600); position: absolute; inset: 0; overflow: hidden; background: var(--ds-bg-0); }
     .pmv-pv * { box-sizing: border-box; }
     .pmv-pv i { display: block; border-radius: calc(12 * var(--u)); background: var(--ds-veil-3); }

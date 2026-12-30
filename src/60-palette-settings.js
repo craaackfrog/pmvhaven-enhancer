@@ -33,16 +33,16 @@
         A('Save color as preset', 'Adds the current accent color to your presets.', I.palette, palSavePreset, { words: 'accent' }),
         A('Reset accent color', 'Puts the accent color back to the original.', I.palette, () => save('accentColor', DEFAULT_ACCENT), { words: 'default' }),
         { t: 'page', k: 'fontFamily', label: 'Site font', sub: palFontName(settings.fontFamily), desc: 'The typeface of the site and the enhancer.', view: 'font', words: 'typeface typography ' + FONT_OPTIONS.map(f => f[1]).join(' '), preview: 'font' },
+        { t: 'page', k: 'logoFont', label: 'Logo font', sub: logoFont(settings.logoFont)[0], desc: 'The typeface of the name in the header.', view: 'logo', words: 'typeface typography title name header ' + Object.values(LOGO_FONTS).map(f => f[0]).join(' '), preview: 'logo' },
         R('searchBgBlur', 'Palette backdrop blur', 'How much the page behind the palette blurs.', 'px', { words: 'search background', preview: 'blur' }),
         B('reducedMotion', 'Reduce motion', 'Turns off most animations in the panel, toasts and overlays.', { words: 'reduced animation' }),
         B('sounds', 'Sound effects', 'Soft tones for the palette, X-Ray, favorites, Watch Later, errors and achievements.', { words: 'audio mute' }),
       ]},
       { title: 'Layout', items: [
-        B('hideLeftSidebar', 'Hide left sidebar', 'Hides the site menu on the left.', page),
         B('hideRightColumn', 'Hide recommendations', 'Hides the suggested videos column.', { ...page, words: 'right column sidebar' }),
         B('hideHeader', 'Hide header', 'Hides the top bar until the pointer touches the top edge.', page),
         R('headerTopMargin', 'Top space', 'The gap left at the top when the header is hidden.', 'px', { ...page, sub: 'With no header', words: 'margin above content' }),
-        R('pageMargin', 'Side margins', 'Space on each side. Only applies when both sidebars are hidden.', 'px', { ...page, sub: 'With no sidebars', words: 'page' }),
+        R('pageMargin', 'Side margins', 'Space on each side. Only applies when recommendations are hidden.', 'px', { ...page, sub: 'With no recommendations', words: 'page' }),
         R('gridColumns', 'Grid columns', 'Video cards per row. Auto keeps the site\'s own layout.', '', { sub: 'Cards per row', preview: 'grid' }),
         B('perPageProfiles', 'Per-page settings', 'Videos and playlists each keep their own layout, Goon and queue settings.', { words: 'profiles' }),
       ]},
@@ -142,6 +142,13 @@
     return FONT_OPTIONS.map(([value, label]) => {
       const on = settings.fontFamily === value;
       return palSetRow({ t: 'act', id: 'font:' + value, icon: on ? 'check' : TOAST_ICONS.type, label, sub: on ? 'In use' : '', desc: '', font: value, preview: 'font', run: () => save('fontFamily', value) });
+    });
+  }
+
+  function palLogoFontRows() {
+    return Object.entries(LOGO_FONTS).map(([value, [label]]) => {
+      const on = settings.logoFont === value;
+      return palSetRow({ t: 'act', id: 'logo:' + value, icon: on ? 'check' : TOAST_ICONS.type, label, sub: on ? 'In use' : '', desc: '', font: value, preview: 'logo', run: () => save('logoFont', value) });
     });
   }
 

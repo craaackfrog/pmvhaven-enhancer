@@ -182,7 +182,7 @@
     const page = reset ? 1 : PAL.favoritesPage + 1;
     PAL.favoritesLoading = true;
     PAL.favoritesError = false;
-    return siteApiFetch('/api/user/favorites?page=' + page + '&limit=32', { auth: false })
+    return siteApiFetch('/api/user/favorites?page=' + page + '&limit=32&sortBy=added&sortOrder=desc', { auth: false })
       .then(j => {
         const raw = Array.isArray(j && j.favorites) ? j.favorites
           : (Array.isArray(j && j.videos) ? j.videos
@@ -282,15 +282,16 @@
     PAL.input.value = '';
     palOnInput();
     if (view === 'font') palSelectKey('set:font:' + settings.fontFamily);
+    if (view === 'logo') { Object.keys(LOGO_FONTS).forEach(loadLogoFont); palSelectKey('set:logo:' + settings.logoFont); }
     if (view === 'settings') palStep(1); // past Back
   }
 
   /** One page back, to the row that opened it. */
   function palLeaveView() {
     const from = PAL.view;
-    PAL.view = from === 'font' ? 'settings' : null;
+    PAL.view = ['font', 'logo'].includes(from) ? 'settings' : null;
     palRender(false);
-    palSelectKey(from === 'font' ? 'set:fontFamily' : 'view:' + (from === 'ach' ? 'Achievements' : 'Settings'));
+    palSelectKey(from === 'font' ? 'set:fontFamily' : from === 'logo' ? 'set:logoFont' : 'view:' + (from === 'ach' ? 'Achievements' : 'Settings'));
   }
 
   function palActivate() {

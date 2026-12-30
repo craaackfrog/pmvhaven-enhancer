@@ -39,8 +39,7 @@
   const fmt = (key, v) => (FORMAT[key] ? FORMAT[key](Number(v)) : Math.round(Number(v)) + 'px');
 
   function bothSidebarsHidden() {
-    return (settings.hideLeftSidebar || settings.theaterMode || goonActive()) &&
-           (settings.hideRightColumn || settings.theaterMode || goonActive());
+    return settings.hideRightColumn || settings.theaterMode || goonActive();
   }
 
   // ---------------------------------------------------------------------------

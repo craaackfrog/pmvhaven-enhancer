@@ -15,7 +15,7 @@
       </button>
       <div id="pmv-hint-panel">
         <div class="pmv-hint-title">Enhancer shortcuts</div>
-        <div><b>S</b> Sidebar · <b>R</b> Recs · <b>H</b> Header</div>
+        <div><b>S</b> Menu · <b>R</b> Recs · <b>H</b> Header</div>
         <div><b>A</b> Ambient · <b>T</b> Theater · <b>G</b> Goon</div>
         <div><b>P</b> Picture-in-picture · <b>Q</b> Queue · <b>/</b> Panel</div>
         <div><b>M</b> Metronome · <b>B</b> Tap BPM</div>
@@ -42,7 +42,7 @@
   const SLIDERS = {
     layout: [
       ['gridColumns', 'Grid Columns', 0, 6, 1, '0 = Site default (Auto)'],
-      ['pageMargin', 'Page Margins (L/R)', 0, 500, 10, 'Only applies when both sidebars are hidden'],
+      ['pageMargin', 'Page Margins (L/R)', 0, 500, 10, 'Only applies when recommendations are hidden'],
       ['headerTopMargin', 'Hidden Header Margin', 0, 150, 5],
     ],
     goon: [

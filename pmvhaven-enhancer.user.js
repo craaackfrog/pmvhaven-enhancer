@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PMVHaven Enhancer
 // @namespace    pmvhaven-enhancer
-// @version      4.17.0
+// @version      4.18.0
 // @description  PMVHaven layout, player, search, X-Ray, metronome, session goals, tap-to-BPM
 // @author       crackfrog
 // @match        https://pmvhaven.com/*
@@ -22,7 +22,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '4.17.0';
+  const VERSION = '4.18.0';
 
 // enhancer-ui 0.3.0 sha256:ac12cd2b633998ed6399c5481fc58d7491ca0bb0330b0832c90a46e5de355efe Generated file: edit the enhancer-ui repo instead.
 const DS = (() => {
@@ -390,7 +390,6 @@ function info(node, { icon, name, version, lines, shortcuts }) {
 return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
 })();
   const defaults = {
-    hideLeftSidebar: false,
     hideRightColumn: false,
     hideHeader: false,
     ambientMode: false,
@@ -402,6 +401,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     goonAutoHide: false,
     goonAutoHideDelay: 3,
     fontFamily: 'system-ui',
+    logoFont: 'site',
     accentColor: '#f97316',
     ambientSpread: 28,
     ambientBlur: 72,
@@ -478,7 +478,6 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
 
   // Human-readable names for status messages
   const LABELS = {
-    hideLeftSidebar: 'Left sidebar',
     hideRightColumn: 'Recommendations',
     hideHeader: 'Header',
     ambientMode: 'Ambient glow',
@@ -490,6 +489,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     goonAutoHide: 'Action bar auto-hide',
     goonAutoHideDelay: 'Auto-hide delay',
     fontFamily: 'Font',
+    logoFont: 'Logo font',
     accentColor: 'Accent color',
     ambientSpread: 'Ambient spread',
     ambientBlur: 'Ambient blur',
@@ -553,7 +553,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
 
   // Per-page profiles: these keys are stored separately for video and playlist pages (when enabled)
   const PROFILE_KEYS = [
-    'hideLeftSidebar', 'hideRightColumn', 'hideHeader', 'theaterMode', 'goonMode', 'goonAutoHide',
+    'hideRightColumn', 'hideHeader', 'theaterMode', 'goonMode', 'goonAutoHide',
     'goonVideoSize', 'goonActionsScale', 'goonAutoHideDelay', 'toastGoonOffset',
     'goonBtnLike', 'goonBtnDislike', 'goonBtnFavorite', 'goonBtnWatchLater',
     'goonBtnPlaylist', 'goonBtnRepost', 'goonBtnDownload', 'goonBtnReport',
@@ -616,7 +616,6 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     }
 
     /* Global Motion Design (explicit properties, not "all") */
-    aside.sidebar-container,
     .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\],
     .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\] > *,
     main.main-content, .main-content,
@@ -637,20 +636,18 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     #pmv-float-search, #pmv-float-search *,
     #pmv-hint-root, #pmv-hint-root *,
     #pmv-toast { font-family: var(--pmv-font) !important; }
-    .bg-orange-500, .bg-\\[\\#f97316\\], button.bg-orange-500, .ad-btn, a.bg-orange-500, .bg-orange-400 { background-color: var(--pmv-accent) !important; }
-    .border-orange-500, .ring-orange-500 { border-color: var(--pmv-accent) !important; }
-    .text-orange-500, .text-orange-400 { color: var(--pmv-accent) !important; }
-
     /* The site relies on the player box to clip its bar, but ambient light needs that box unclipped */
     .controls-bar-wrapper:not(.hls-player-fullscreen *) > .bg-gradient-to-t { border-radius: 0 0 8px 8px; }
 
-    /* Player bar: recolor the site's orange to the accent (scoped to the video container) */
-    :is(.video-player-container, .hls-player-wrapper) .hover\\:bg-orange-500\\/20:hover { background-color: color-mix(in srgb, var(--pmv-accent) 20%, transparent) !important; }
-    :is(.video-player-container, .hls-player-wrapper) .hover\\:bg-orange-500\\/80:hover { background-color: color-mix(in srgb, var(--pmv-accent) 80%, transparent) !important; }
-    :is(.video-player-container, .hls-player-wrapper) .bg-gradient-to-r.from-orange-500 {
-      background-image: linear-gradient(to right, var(--pmv-accent), color-mix(in srgb, var(--pmv-accent) 70%, #000)) !important;
+    /* The rest of the site's orange is recolored in 14-site-accent.js */
+    :is(.video-player-container, .hls-player-wrapper) .bg-gradient-to-r.from-orange-500 { background-image: none !important; background-color: var(--ds-accent) !important; }
+    /* The icon that flashes in the middle on play and pause */
+    :is(.video-player-container, .hls-player-wrapper) .w-20.h-20.rounded-full {
+      width: 72px; height: 72px; border: 1px solid var(--ds-line-glass-strong); background: var(--ds-glass-btn); box-shadow: 0 12px 40px rgba(0, 0, 0, .5); color: var(--ds-accent);
     }
-    :is(.video-player-container, .hls-player-wrapper) .bg-orange-400 { background-color: var(--pmv-accent) !important; }
+    :is(.video-player-container, .hls-player-wrapper) .w-20.h-20.rounded-full svg { color: inherit; font-size: 32px !important; }
+    :is(.video-player-container, .hls-player-wrapper) button[title^="Play/Pause"] { border-radius: 50%; background: var(--ds-accent) !important; color: var(--ds-on-accent); }
+    :is(.video-player-container, .hls-player-wrapper) button[title^="Play/Pause"]:hover { filter: brightness(1.1); }
     /* Mobile skip buttons on the player: hover uses the accent color */
     button[title^="Skip "]:hover { background-color: color-mix(in srgb, var(--pmv-accent) 80%, transparent) !important; }
     :is(.video-player-container, .hls-player-wrapper) .shadow-orange-500\\/30 { box-shadow: 0 0 10px color-mix(in srgb, var(--pmv-accent) 45%, transparent) !important; }
@@ -830,22 +827,10 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     html.pmv-hide-header:not(.pmv-goon-mode) main.main-content,
     html.pmv-hide-header:not(.pmv-goon-mode) .main-content { padding-top: var(--pmv-header-margin) !important; }
 
-    /* Hiding Sidebar State */
-    html.pmv-hide-sidebar aside.sidebar-container,
-    html.pmv-theater-mode aside.sidebar-container,
-    html.pmv-goon-mode aside.sidebar-container {
-      width: 0 !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important; border: none !important;
-      opacity: 0 !important; overflow: hidden !important; pointer-events: none !important;
-      transform: translateX(-30px) !important;
-    }
-    html.pmv-hide-sidebar div.flex.transition-all.duration-300,
-    html.pmv-theater-mode div.flex.transition-all.duration-300,
-    html.pmv-goon-mode div.flex.transition-all.duration-300 { margin-left: 0 !important; padding-left: 0 !important; }
-    html.pmv-hide-sidebar main.main-content,
-    html.pmv-theater-mode main.main-content,
-    html.pmv-goon-mode main.main-content {
-      margin-left: 0 !important; max-width: 100% !important; width: 100% !important; flex: 1 1 100% !important;
-    }
+    /* The site's sidebar is now the menu in the top bar, 26-site-menu.js */
+    aside.sidebar-container, .mobile-overlay { display: none !important; }
+    html:root main.main-content { margin-left: 0 !important; max-width: 100% !important; width: 100% !important; flex: 1 1 100% !important; }
+    html:root .ads-container { margin-left: 0 !important; }
 
     /* Hiding Right Column State */
     html.pmv-hide-right .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\],
@@ -1163,6 +1148,8 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     #pmv-float-search .ds-preview.stage { container-type: inline-size; }
     #pmv-float-search .ds-preview.font, #pmv-float-search .ds-preview.font * { font-family: var(--sample) !important; }
     #pmv-float-search .ds-preview.tiles.fixed { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+    .pmv-pv-logo { font-size: 44px !important; letter-spacing: -.02em; }
+    .pmv-pv-logo span { color: var(--ds-accent); }
     .pmv-pv { --u: calc(100cqw / 1600); position: absolute; inset: 0; overflow: hidden; background: var(--ds-bg-0); }
     .pmv-pv * { box-sizing: border-box; }
     .pmv-pv i { display: block; border-radius: calc(12 * var(--u)); background: var(--ds-veil-3); }
@@ -1881,16 +1868,37 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     header.header-glass::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(15, 15, 15, .78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
     header.header-glass > .h-16 { height: 100%; }
     header.header-glass ~ .h-16 { height: var(--pmv-head-h); transition: height var(--ds-t-enter) var(--ds-ease); }
-    aside.sidebar-container { top: var(--pmv-head-h) !important; }
     header.header-glass :focus-visible { outline: 2px solid var(--ds-accent) !important; outline-offset: 2px !important; }
     header.header-glass .focus-ring:focus:not(:focus-visible), header.header-glass input:focus-visible { outline: none !important; }
 
     header.header-glass .mobile-layout { padding: 0 12px; }
     header.header-glass .mobile-layout > div { gap: 8px; }
-    header.header-glass .desktop-layout > :first-child { padding-left: 16px; }
+    /* This script's own menu button and name replace the site's */
+    header.header-glass .desktop-layout > :first-child, header.header-glass .mobile-layout > a, header.header-glass .mobile-layout > div > button:not(.search-trigger) { display: none; }
+    #pmv-brand { order: -1; flex: none; display: flex; align-items: center; gap: 12px; padding-left: 20px; }
+    header.header-glass .pmv-logo { color: var(--ds-text-0); font-size: 20px; line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
+    header.header-glass :is(.pmv-logo, .pmv-logo b) { font-family: var(--pmv-logo-font) !important; font-weight: var(--pmv-logo-weight); }
+    header.header-glass .pmv-logo b { color: var(--ds-accent); }
+    header.header-glass h1.pmv-no-name { visibility: hidden; }
+    #pmv-menu {
+      position: absolute; top: calc(100% + 8px); left: 20px; box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; width: 380px; max-width: calc(100vw - 24px); max-height: calc(100vh - 88px); padding: 8px; overflow-y: auto; scrollbar-width: thin;
+      border-radius: var(--ds-r-box); background: var(--ds-glass-menu); border: 1px solid var(--ds-line-glass); box-shadow: 0 32px 80px rgba(0, 0, 0, .65); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      animation: pmv-head-menu var(--ds-t-enter) var(--ds-ease) backwards;
+    }
+    #pmv-menu[hidden] { display: none; }
+    header.header-glass #pmv-menu h2 { grid-column: 1 / -1; display: flex; align-items: center; height: 26px; margin: 0; padding: 0 12px; color: var(--ds-text-4); font-size: 11px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; }
+    #pmv-menu > h2:not(:first-child) { margin-top: 6px !important; }
+    #pmv-menu > :is(a, button) {
+      display: flex; align-items: center; height: 36px; padding: 0 12px; border: 0; border-radius: var(--ds-r-md); background: none; color: var(--ds-text-1); font-size: 13px; font-weight: 500; text-align: left; white-space: nowrap; cursor: pointer;
+      transition: background var(--ds-t-hover), color var(--ds-t-hover);
+    }
+    #pmv-menu > :is(a, button):hover { background: rgba(255, 255, 255, .07); color: #fff; }
+    #pmv-menu > a[aria-current] { background: var(--ds-accent-sel); color: #fff; }
+    /* Favorites sits just before the account, and only shows while signed in */
+    #pmv-header-favorites { order: 1; }
+    header.header-glass .user-menu-container { order: 2; }
+    header.header-glass :not(:has(> .user-menu-container)) > #pmv-header-favorites { display: none; }
     header.header-glass .desktop-layout > :last-child { gap: 8px; padding-right: 20px; }
-    header.header-glass .desktop-layout a > img { height: 44px !important; }
-    header.header-glass .mobile-layout a > img { height: 38px !important; }
     header.header-glass h1 { color: var(--ds-text-0); font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
 
     /* Icon buttons: search, upload, settings, moderation, notifications, menu */
@@ -1900,6 +1908,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
       transition: color var(--ds-t-hover), border-color var(--ds-t-hover), background var(--ds-t-hover), transform var(--ds-t-tap) var(--ds-ease) !important;
     }
     header.header-glass .p-2 svg { color: inherit !important; font-size: 18px !important; }
+    header.header-glass .p-2[aria-expanded="true"] { border-color: var(--ds-accent-line); background: var(--ds-accent-sel) !important; color: var(--ds-accent); }
     header.header-glass .p-2:hover { color: #fff; border-color: var(--ds-accent); }
     header.header-glass .p-2:active { transform: scale(.94); }
     header.header-glass .p-2.text-orange-400 { background: var(--ds-accent-sel) !important; border-color: var(--ds-accent-line); }
@@ -1971,20 +1980,25 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     header.header-glass .search-container button:last-child svg { color: inherit; }
 
     @media (max-width: 1200px) {
-      header.header-glass .mobile-layout .p-2 { width: 44px; height: 44px; }
+      header.header-glass :is(.mobile-layout, #pmv-brand) .p-2 { width: 44px; height: 44px; }
+      header.header-glass .mobile-layout { justify-content: flex-end; }
+      #pmv-brand { padding-left: 12px; gap: 10px; }
+      #pmv-menu { left: 12px; max-height: calc(100dvh - 72px); }
+      #pmv-menu > :is(a, button) { height: 44px; }
       header.header-glass .search-container.opacity-100 { width: calc(100vw - 16px); }
       header.header-glass .search-container input { font-size: 16px; } /* below 16px, phones zoom in */
     }
 
     /* Hidden: the bar waits above the screen and comes back when the pointer touches the top edge */
     html.pmv-hide-header:not(.pmv-goon-mode) header.header-glass { transform: translateY(-100%); }
-    html.pmv-hide-header:not(.pmv-goon-mode) header.header-glass:is(:hover, :has(:focus-visible, .user-dropdown-menu, .notification-dropdown, .search-container.opacity-100)) { transform: none; }
+    html.pmv-hide-header:not(.pmv-goon-mode) header.header-glass:is(:hover, :has(:focus-visible, .user-dropdown-menu, .notification-dropdown, .search-container.opacity-100, #pmv-menu:not([hidden]))) { transform: none; }
     @media (hover: hover) {
       html.pmv-hide-header:not(.pmv-goon-mode) header.header-glass::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 8px; }
     }
     html.pmv-hide-header header.header-glass ~ .h-16, html.pmv-goon-mode header.header-glass ~ .h-16 { height: 0; }
-    html.pmv-hide-header aside.sidebar-container { top: 0 !important; }
-    html.pmv-goon-mode header.header-glass { opacity: 0 !important; pointer-events: none !important; transform: translateY(-100%); }
+    html.pmv-goon-mode header.header-glass:has(#pmv-menu:not([hidden])) { z-index: 2147483001; }
+    html.pmv-theater-mode header.header-glass:has(#pmv-menu:not([hidden])) { opacity: 1 !important; }
+    html.pmv-goon-mode header.header-glass:not(:has(#pmv-menu:not([hidden]))) { opacity: 0 !important; pointer-events: none !important; transform: translateY(-100%); }
 
     html.pmv-reduce-motion header.header-glass, html.pmv-reduce-motion header.header-glass * { transition: none !important; animation: none !important; }
     @media (prefers-reduced-motion: reduce) { header.header-glass, header.header-glass * { transition: none !important; animation: none !important; } }
@@ -1996,9 +2010,8 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     ['.search-trigger', 'Search'],
     ['a.p-2[href="/upload"]', 'Upload video'],
     ['a.p-2[href^="/moderation"]', 'Moderation'],
-    ['.desktop-layout > :last-child > button.p-2:not(.search-trigger)', 'Settings'],
+    ['.desktop-layout > :last-child > button.p-2:not(.search-trigger, #pmv-header-favorites)', 'Settings'],
     ['.notification-button', 'Notifications'],
-    ['.mobile-layout button:not(.search-trigger)', 'Menu'],
     ['.search-container button:last-child', 'Close search'],
   ];
   function labelHeader() {
@@ -2011,6 +2024,68 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
       });
     }
   }
+  // ---------------------------------------------------------------------------
+  // The site's orange, everywhere it is used, becomes the accent color
+  // ---------------------------------------------------------------------------
+  // Two sources: Tailwind's --color-orange-* variables, and orange written out in the site's own style sheets.
+  // The sheets are edited in place, so nothing here depends on class names that change when the site is rebuilt.
+  const SITE_SHADES = {
+    100: '#fff 80%', 200: '#fff 60%', 300: '#fff 35%', 400: '', 500: '', 600: '#000 12%', 700: '#000 30%', 800: '#000 50%', 900: '#000 65%',
+  };
+  const shade = (mix) => (mix ? `color-mix(in srgb, var(--ds-accent), ${mix})` : 'var(--ds-accent)');
+  const shadeVars = (hue) => Object.entries(SITE_SHADES).map(([n, mix]) => `--color-${hue}-${n}: ${shade(mix)};`).join(' ');
+  GM_addStyle(`
+    :root { ${shadeVars('orange')} }
+    /* Amber and red also mean "warning" and "error". They follow the accent only as the other end of an orange gradient. */
+    [class*="from-orange-"] { ${shadeVars('amber')} ${shadeVars('red')} }
+    :is(button, a):is(.bg-orange-500, .bg-orange-600) { color: var(--ds-on-accent) !important; }
+    [style*="color: rgb(249, 115, 22)"], [style*="color:#f97316"] { color: var(--ds-accent) !important; }
+  `);
+
+  const SITE_ORANGE = {
+    'f97316': '', 'fb923c': '', 'ff8c42': '', 'ff6b35': '', 'ff8a00': '', 'f7931e': '', 'ff6b1a': '',
+    'fdba74': '#fff 35%', 'ffad5c': '#fff 35%', 'fed7aa': '#fff 60%', 'ea580c': '#000 12%', 'c2410c': '#000 30%', '9a3412': '#000 50%', '7c2d12': '#000 65%',
+  };
+  // Only as part of a gradient with one of the colors above
+  const GRADIENT_PARTNERS = { 'f59e0b': '#000 12%', 'fbbf24': '#fff 20%', 'd97706': '#000 25%', 'ef4444': '#000 25%', 'dc2626': '#000 35%', 'ff4444': '#000 25%' };
+  // Here orange is a state or a rank, not the brand
+  const NOT_BRAND = /warn|status|severity|strike|pending|flag|rank-|placement|\.pmv-|\.ds-/;
+  const COLOR = /#([0-9a-f]{8}|[0-9a-f]{6})\b|rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)/gi;
+
+  function recolor(css, shades) {
+    return css.replace(COLOR, (whole, hex, r, g, b, a, percent) => {
+      const key = hex ? hex.slice(0, 6).toLowerCase() : [r, g, b].map((n) => Number(n).toString(16).padStart(2, '0')).join('');
+      if (!(key in shades)) return whole;
+      const alpha = hex ? (hex.length === 8 ? parseInt(hex.slice(6), 16) / 2.55 : 100) : a === undefined ? 100 : percent ? Number(a) : a * 100;
+      return alpha >= 100 ? shade(shades[key]) : `color-mix(in srgb, ${shade(shades[key])} ${+alpha.toFixed(1)}%, transparent)`;
+    });
+  }
+
+  function recolorRules(rules) {
+    for (const rule of rules) {
+      if (rule.style && !NOT_BRAND.test(rule.selectorText || '')) {
+        const before = rule.style.cssText;
+        const after = recolor(before, SITE_ORANGE);
+        if (after !== before) rule.style.cssText = /gradient\(/.test(after) ? recolor(after, GRADIENT_PARTNERS) : after;
+      }
+      if (rule.cssRules) recolorRules(rule.cssRules);
+    }
+  }
+
+  const recoloredSheets = new WeakMap();
+  /** Edits each sheet of the site once. A sheet that got new rules since is read again. */
+  function recolorSite() {
+    for (const sheet of document.styleSheets) {
+      let rules;
+      try { rules = sheet.cssRules; } catch (_) { continue; } // another site's sheet
+      if (recoloredSheets.get(sheet) === rules.length) continue;
+      recoloredSheets.set(sheet, rules.length);
+      if (!sheet.href && /--ds-accent/.test(sheet.ownerNode?.textContent || '')) continue; // this script's own
+      recolorRules(rules);
+    }
+  }
+  // Before the first paint for sheets in the page, and later for the ones a new page brings
+  document.addEventListener('load', (e) => { if (e.target instanceof HTMLLinkElement) recolorSite(); }, true);
   // ---------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------
@@ -2052,8 +2127,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
   const fmt = (key, v) => (FORMAT[key] ? FORMAT[key](Number(v)) : Math.round(Number(v)) + 'px');
 
   function bothSidebarsHidden() {
-    return (settings.hideLeftSidebar || settings.theaterMode || goonActive()) &&
-           (settings.hideRightColumn || settings.theaterMode || goonActive());
+    return settings.hideRightColumn || settings.theaterMode || goonActive();
   }
 
   // ---------------------------------------------------------------------------
@@ -2097,7 +2171,6 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
     theaterMode: '<rect width="20" height="12" x="2" y="6" rx="2"/>',
     goonMode: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
-    hideLeftSidebar: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
     debugBlur: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61M2 2l20 20"/>',
     hideHeader: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/>',
     hideRightColumn: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>',
@@ -2271,7 +2344,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
 
   /** Human-readable status line for an intentional change. */
   /** Layout toggles read as hidden/shown rather than on/off. */
-  const VISIBILITY_KEYS = new Set(['hideLeftSidebar', 'hideHeader', 'hideRightColumn', 'plHidden']);
+  const VISIBILITY_KEYS = new Set(['hideHeader', 'hideRightColumn', 'plHidden']);
   function stateText(key, value) {
     if (VISIBILITY_KEYS.has(key)) return value ? 'hidden' : 'shown';
     return `turned ${value ? 'on' : 'off'}`;
@@ -2338,7 +2411,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
         achSession.metroBpmChanged = true;
         noteMetroBpm(value);
       }
-      if (goonActive() && settings.hideLeftSidebar && settings.hideRightColumn && settings.hideHeader) {
+      if (goonActive() && settings.hideRightColumn && settings.hideHeader) {
         flagSet('fullVoid', 1);
       }
       evaluateAchievements();
@@ -2562,6 +2635,9 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     // CSS variables (single source of truth; the static stylesheet only references them)
     root.style.setProperty('--ds-font', cssFont(s.fontFamily));
     root.style.setProperty('--ds-accent', s.accentColor);
+    root.style.setProperty('--pmv-logo-font', logoFont(s.logoFont)[1]);
+    root.style.setProperty('--pmv-logo-weight', logoFont(s.logoFont)[2]);
+    loadLogoFont(s.logoFont);
     root.style.setProperty('--pmv-amb-spread', `${s.ambientSpread}%`);
     root.style.setProperty('--pmv-amb-blur', `${s.ambientBlur}px`);
     root.style.setProperty('--pmv-amb-bright', s.ambientBrightness);
@@ -2586,7 +2662,6 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
 
     // Layout / mode classes
     const goon = goonActive();
-    root.classList.toggle('pmv-hide-sidebar', s.hideLeftSidebar);
     root.classList.toggle('pmv-hide-right', s.hideRightColumn);
     root.classList.toggle('pmv-hide-header', s.hideHeader);
     root.classList.toggle('pmv-theater-mode', s.theaterMode);
@@ -2674,6 +2749,136 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Menu, name and favorites in the top bar
+  // ---------------------------------------------------------------------------
+  // The site's sidebar stays in the page, hidden. The menu is read from it each time it opens, so it has what the
+  // account can see, and a click goes to the site's own link, which changes page without a reload.
+  const LOGO_FONTS = {
+    site: ['Same as the site', 'var(--ds-font)', 700],
+    helvetica: ['Helvetica Black', "'Helvetica Neue', Helvetica, Inter, Arial, sans-serif", 900, 'Inter:wght@900'],
+    futura: ['Futura Heavy', "Futura, 'Century Gothic', Jost, sans-serif", 800, 'Jost:wght@800'],
+    georgia: ['Georgia', 'Georgia, Gelasio, serif', 700, 'Gelasio:wght@700'],
+    monospace: ['Monospace', "'JetBrains Mono', monospace", 700, 'JetBrains+Mono:wght@700'],
+  };
+  const logoFont = (key) => LOGO_FONTS[key] || LOGO_FONTS.site;
+
+  function loadLogoFont(key) {
+    const web = logoFont(key)[3], id = 'pmv-logo-font-' + key;
+    if (!web || document.getElementById(id)) return;
+    const link = document.createElement('link');
+    link.id = id;
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=' + web + '&display=swap';
+    (document.head || document.documentElement).appendChild(link);
+  }
+
+  // Discord and "Support the Site" are left out
+  const MENU_SKIP = /discord\.|\/support$/;
+
+  function readSiteMenu() {
+    const side = document.querySelector('aside.sidebar-container');
+    if (!side) return [];
+    const seen = new Set(['/profile', '/upload']); // under "You"
+    const links = (sel) => [...side.querySelectorAll(sel)].map((native) => ({ native, href: native.getAttribute('href') || '', label: (native.querySelector('span') || native).textContent.trim() }))
+      .filter((l) => l.label && !MENU_SKIP.test(l.href) && !seen.has(l.href) && seen.add(l.href));
+    const button = (text) => [...side.querySelectorAll('.mobile-profile button')].find((b) => b.textContent.trim().startsWith(text));
+    const signedIn = !!button('Sign Out');
+    const explore = links('#watch-videos-group a');
+    const community = links('nav a:not([href="/"])');
+    const rest = links('a:not(.mobile-profile a, nav a, .site-switcher a)');
+    const you = signedIn ? [
+      { label: 'Profile', href: '/profile', native: side.querySelector('a[href="/profile"]') }, { label: 'Favorites', run: showFavorites },
+      { label: 'Upload', href: '/upload', native: side.querySelector('a[href="/upload"]') }, { label: 'Notifications', native: button('Notifications') },
+      { label: 'Settings', native: button('Settings') }, { label: 'Sign out', native: button('Sign Out') },
+    ].filter((l) => l.native || l.run) : [{ label: 'Sign in', href: '/login' }, { label: 'Sign up', href: '/register' }];
+    return [['Explore', explore], ['Community', community], ['You', you], ['About', rest]].filter(([, list]) => list.length);
+  }
+
+  function showFavorites() {
+    openFloatSearch();
+    openFavoritesView();
+  }
+
+  function fillSiteMenu(menu) {
+    menu.replaceChildren(...readSiteMenu().flatMap(([name, list]) => [palEl('h2', '', name), ...list.map((item) => {
+      const row = palEl(item.href ? 'a' : 'button', '', item.label);
+      if (item.href) row.href = item.href; else row.type = 'button';
+      if (item.href === location.pathname) row.setAttribute('aria-current', 'page');
+      row.addEventListener('click', (e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return; // a new tab
+        setSiteMenu(false);
+        if (!item.run && !item.native) return;
+        e.preventDefault();
+        if (item.run) item.run(); else item.native.click();
+      });
+      return row;
+    })]));
+  }
+
+  const siteMenuOpen = () => { const menu = document.getElementById('pmv-menu'); return !!menu && !menu.hidden; };
+
+  function setSiteMenu(open) {
+    const menu = document.getElementById('pmv-menu');
+    if (!menu || open === !menu.hidden) return;
+    if (open) fillSiteMenu(menu);
+    menu.hidden = !open;
+    document.getElementById('pmv-burger').setAttribute('aria-expanded', String(open));
+  }
+
+  function headerButton(id, icon, label, run) {
+    const b = palEl('button', 'p-2');
+    b.id = id;
+    b.type = 'button';
+    b.setAttribute('aria-label', label);
+    b.setAttribute('data-tip', label);
+    b.appendChild(palIcon(icon, 18));
+    b.addEventListener('click', run);
+    return b;
+  }
+
+  /** Runs after every change of the page. While it starts, the site can remove what it did not draw itself. */
+  function syncHeader() {
+    recolorSite();
+    const header = document.querySelector('header.header-glass'), bar = header?.querySelector(':scope > .h-16');
+    if (!bar) return;
+    labelHeader();
+    if (!document.getElementById('pmv-brand')) {
+      const brand = palEl('div');
+      brand.id = 'pmv-brand';
+      const burger = headerButton('pmv-burger', '<path d="M4 6h16M4 12h16M4 18h16"/>', 'Menu', () => setSiteMenu(!siteMenuOpen()));
+      burger.setAttribute('aria-expanded', 'false');
+      burger.setAttribute('aria-controls', 'pmv-menu');
+      const logo = palEl('a', 'pmv-logo');
+      logo.href = '/';
+      logo.setAttribute('aria-label', 'PMVHaven home');
+      logo.append(palEl('b', '', 'PMV'), 'Haven');
+      logo.addEventListener('click', (e) => {
+        const native = header.querySelector('.desktop-layout a[href="/"]');
+        if (!native || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        native.click();
+      });
+      const menu = palEl('nav');
+      menu.id = 'pmv-menu';
+      menu.hidden = true;
+      menu.setAttribute('aria-label', 'Site');
+      brand.append(burger, logo, menu);
+      bar.appendChild(brand);
+    }
+    const tools = header.querySelector('.desktop-layout > .z-10');
+    if (tools && !document.getElementById('pmv-header-favorites')) {
+      const heart = headerButton('pmv-header-favorites', 'heart', 'Favorites', showFavorites);
+      tools.appendChild(heart);
+    }
+    // The site writes "Dashboard" on every page it has no name for, also on videos
+    const title = header.querySelector('h1');
+    if (title) title.classList.toggle('pmv-no-name', title.textContent.trim() === 'Dashboard');
+  }
+
+  document.addEventListener('pointerdown', (e) => {
+    if (siteMenuOpen() && !(e.target instanceof Element && e.target.closest('#pmv-menu, #pmv-burger'))) setSiteMenu(false);
+  }, true);
   // ---------------------------------------------------------------------------
   // Ambient glow
   // ---------------------------------------------------------------------------
@@ -5451,7 +5656,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
       achSession.autoHideSec += 1;
       if (achSession.autoHideSec > flagGet('autoHideBestSec', 0)) flagSet('autoHideBestSec', achSession.autoHideSec);
     }
-    if (goonActive() && settings.hideLeftSidebar && settings.hideRightColumn && settings.hideHeader) {
+    if (goonActive() && settings.hideRightColumn && settings.hideHeader) {
       flagSet('fullVoid', 1);
     }
 
@@ -5829,16 +6034,16 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
         A('Save color as preset', 'Adds the current accent color to your presets.', I.palette, palSavePreset, { words: 'accent' }),
         A('Reset accent color', 'Puts the accent color back to the original.', I.palette, () => save('accentColor', DEFAULT_ACCENT), { words: 'default' }),
         { t: 'page', k: 'fontFamily', label: 'Site font', sub: palFontName(settings.fontFamily), desc: 'The typeface of the site and the enhancer.', view: 'font', words: 'typeface typography ' + FONT_OPTIONS.map(f => f[1]).join(' '), preview: 'font' },
+        { t: 'page', k: 'logoFont', label: 'Logo font', sub: logoFont(settings.logoFont)[0], desc: 'The typeface of the name in the header.', view: 'logo', words: 'typeface typography title name header ' + Object.values(LOGO_FONTS).map(f => f[0]).join(' '), preview: 'logo' },
         R('searchBgBlur', 'Palette backdrop blur', 'How much the page behind the palette blurs.', 'px', { words: 'search background', preview: 'blur' }),
         B('reducedMotion', 'Reduce motion', 'Turns off most animations in the panel, toasts and overlays.', { words: 'reduced animation' }),
         B('sounds', 'Sound effects', 'Soft tones for the palette, X-Ray, favorites, Watch Later, errors and achievements.', { words: 'audio mute' }),
       ]},
       { title: 'Layout', items: [
-        B('hideLeftSidebar', 'Hide left sidebar', 'Hides the site menu on the left.', page),
         B('hideRightColumn', 'Hide recommendations', 'Hides the suggested videos column.', { ...page, words: 'right column sidebar' }),
         B('hideHeader', 'Hide header', 'Hides the top bar until the pointer touches the top edge.', page),
         R('headerTopMargin', 'Top space', 'The gap left at the top when the header is hidden.', 'px', { ...page, sub: 'With no header', words: 'margin above content' }),
-        R('pageMargin', 'Side margins', 'Space on each side. Only applies when both sidebars are hidden.', 'px', { ...page, sub: 'With no sidebars', words: 'page' }),
+        R('pageMargin', 'Side margins', 'Space on each side. Only applies when recommendations are hidden.', 'px', { ...page, sub: 'With no recommendations', words: 'page' }),
         R('gridColumns', 'Grid columns', 'Video cards per row. Auto keeps the site\'s own layout.', '', { sub: 'Cards per row', preview: 'grid' }),
         B('perPageProfiles', 'Per-page settings', 'Videos and playlists each keep their own layout, Goon and queue settings.', { words: 'profiles' }),
       ]},
@@ -5938,6 +6143,13 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     return FONT_OPTIONS.map(([value, label]) => {
       const on = settings.fontFamily === value;
       return palSetRow({ t: 'act', id: 'font:' + value, icon: on ? 'check' : TOAST_ICONS.type, label, sub: on ? 'In use' : '', desc: '', font: value, preview: 'font', run: () => save('fontFamily', value) });
+    });
+  }
+
+  function palLogoFontRows() {
+    return Object.entries(LOGO_FONTS).map(([value, [label]]) => {
+      const on = settings.logoFont === value;
+      return palSetRow({ t: 'act', id: 'logo:' + value, icon: on ? 'check' : TOAST_ICONS.type, label, sub: on ? 'In use' : '', desc: '', font: value, preview: 'logo', run: () => save('logoFont', value) });
     });
   }
 
@@ -6302,7 +6514,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
 
     function pageHtml() {
       const s = settings, wide = s.theaterMode;
-      const noSide = wide || s.hideLeftSidebar, noRecs = wide || s.hideRightColumn;
+      const noSide = true, noRecs = wide || s.hideRightColumn;
       const margin = noSide && noRecs ? px(s.pageMargin) : noSide ? px(24) : 0;
       return `
         <div class="cols" style="top: ${px(s.hideHeader ? s.headerTopMargin : 64)}">
@@ -6365,6 +6577,17 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
         return stage(`<i class="video" style="position: absolute; inset: 0; border-radius: 0"></i>${!shown ? '' : card
           ? `<div class="card"><i class="photo">${s.xrayShowFlags ? '<b class="flag"></b>' : ''}</i><div>${bars(5)}</div></div>`
           : `<div class="pill" style="bottom: ${px(s.xrayPillBottom)}">3 performers</div>`}`);
+      },
+
+      logo(item) {
+        const [, stack, weight] = logoFont(item.font || settings.logoFont);
+        const box = palEl('div', 'ds-preview font ds-root');
+        box.style.setProperty('--sample', stack);
+        const name = palEl('b', 'pmv-pv-logo');
+        name.style.fontWeight = weight;
+        name.append(palEl('span', '', 'PMV'), 'Haven');
+        box.append(name);
+        return box;
       },
 
       font(item) {
@@ -6695,7 +6918,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
 
     // Pages of the ">" mode. Typing searches from any page; on Achievements it filters them.
     if (only === 'cmd') {
-      const back = { t: 'back', label: 'Back', sub: PAL.view === 'font' ? 'Settings' : 'Commands' };
+      const back = { t: 'back', label: 'Back', sub: ['font', 'logo'].includes(PAL.view) ? 'Settings' : 'Commands' };
       if (PAL.view === 'ach') {
         out.push(back);
         const hits = ACHIEVEMENTS.filter(x => !q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q));
@@ -6707,6 +6930,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
       if (!q && PAL.view) {
         out.push(back);
         if (PAL.view === 'font') group('Fonts', palFontRows());
+        if (PAL.view === 'logo') group('Logo fonts', palLogoFontRows());
         else palSettingSections().forEach(s => group(s.title, s.items.map(palSetRow)));
         return out;
       }
@@ -7115,7 +7339,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     const page = reset ? 1 : PAL.favoritesPage + 1;
     PAL.favoritesLoading = true;
     PAL.favoritesError = false;
-    return siteApiFetch('/api/user/favorites?page=' + page + '&limit=32', { auth: false })
+    return siteApiFetch('/api/user/favorites?page=' + page + '&limit=32&sortBy=added&sortOrder=desc', { auth: false })
       .then(j => {
         const raw = Array.isArray(j && j.favorites) ? j.favorites
           : (Array.isArray(j && j.videos) ? j.videos
@@ -7215,15 +7439,16 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     PAL.input.value = '';
     palOnInput();
     if (view === 'font') palSelectKey('set:font:' + settings.fontFamily);
+    if (view === 'logo') { Object.keys(LOGO_FONTS).forEach(loadLogoFont); palSelectKey('set:logo:' + settings.logoFont); }
     if (view === 'settings') palStep(1); // past Back
   }
 
   /** One page back, to the row that opened it. */
   function palLeaveView() {
     const from = PAL.view;
-    PAL.view = from === 'font' ? 'settings' : null;
+    PAL.view = ['font', 'logo'].includes(from) ? 'settings' : null;
     palRender(false);
-    palSelectKey(from === 'font' ? 'set:fontFamily' : 'view:' + (from === 'ach' ? 'Achievements' : 'Settings'));
+    palSelectKey(from === 'font' ? 'set:fontFamily' : from === 'logo' ? 'set:logoFont' : 'view:' + (from === 'ach' ? 'Achievements' : 'Settings'));
   }
 
   function palActivate() {
@@ -8133,7 +8358,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     const prefix = p.prefix || PAL.mode || '';
     if (prefix && PAL.mode !== prefix) PAL.mode = prefix;
     const label = { '/': 'Search', '>': 'Commands', '@': 'Models', '#': 'Tags', '~': 'Music' }[prefix] || '';
-    const page = prefix === '>' && (PAL.view === 'ach' || !(PAL.input && PAL.input.value)) && { settings: 'Settings', font: 'Site font', ach: 'Achievements' }[PAL.view];
+    const page = prefix === '>' && (PAL.view === 'ach' || !(PAL.input && PAL.input.value)) && { settings: 'Settings', font: 'Site font', logo: 'Logo font', ach: 'Achievements' }[PAL.view];
     PAL.chip.textContent = page || label;
     PAL.chip.hidden = !label;
     // Hide the quick-prefix buttons once a mode is active or the user is typing
@@ -8605,7 +8830,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
       </button>
       <div id="pmv-hint-panel">
         <div class="pmv-hint-title">Enhancer shortcuts</div>
-        <div><b>S</b> Sidebar · <b>R</b> Recs · <b>H</b> Header</div>
+        <div><b>S</b> Menu · <b>R</b> Recs · <b>H</b> Header</div>
         <div><b>A</b> Ambient · <b>T</b> Theater · <b>G</b> Goon</div>
         <div><b>P</b> Picture-in-picture · <b>Q</b> Queue · <b>/</b> Panel</div>
         <div><b>M</b> Metronome · <b>B</b> Tap BPM</div>
@@ -8632,7 +8857,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
   const SLIDERS = {
     layout: [
       ['gridColumns', 'Grid Columns', 0, 6, 1, '0 = Site default (Auto)'],
-      ['pageMargin', 'Page Margins (L/R)', 0, 500, 10, 'Only applies when both sidebars are hidden'],
+      ['pageMargin', 'Page Margins (L/R)', 0, 500, 10, 'Only applies when recommendations are hidden'],
       ['headerTopMargin', 'Hidden Header Margin', 0, 150, 5],
     ],
     goon: [
@@ -8769,7 +8994,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
   }
 
   const HOTKEY_HELP = [
-    ['Panel', [['S', 'Left sidebar'], ['R', 'Recommendations'], ['H', 'Header'], ['A', 'Ambient glow'], ['T', 'Theater mode'], ['G', 'Goon mode'], ['P', 'Picture-in-picture'], ['Shift Space', 'Search']]],
+    ['Panel', [['S', 'Site menu'], ['R', 'Recommendations'], ['H', 'Header'], ['A', 'Ambient glow'], ['T', 'Theater mode'], ['G', 'Goon mode'], ['P', 'Picture-in-picture'], ['Shift Space', 'Search']]],
     ['Player', [['← / →', 'Seek back / forward 5s'], ['M', 'Metronome start / stop'], ['B', 'Tap tempo → BPM'], ['X', 'X-Ray spotlight open / close']]],
     ['Queue', [['Q', 'Show / hide queue'], ['[', 'Previous item'], [']', 'Next item'], ['J', 'Queue to top']]],
     ['Goon Mode', [['1 – 8', 'Floating buttons, in panel order']]],
@@ -9339,7 +9564,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
   const HOTKEYS = {
     arrowleft: () => seekBy(-5),
     arrowright: () => seekBy(5),
-    s: toggle('hideLeftSidebar'),
+    s: () => setSiteMenu(!siteMenuOpen()),
     r: toggle('hideRightColumn'),
     h: toggle('hideHeader'),
     a: toggle('ambientMode'),
@@ -9355,7 +9580,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     m: () => toggleMetronome(),
     b: () => tapForBpm(),
     '?': () => { try { flagSet('helpOpened', 1); evaluateAchievements(); } catch(_){} toggleHotkeyHelp(); },
-    escape: () => { if (xrayIsOpen()) return closeXraySpotlight(); if (hotkeyHelpEl) toggleHotkeyHelp(); },
+    escape: () => { if (siteMenuOpen()) return setSiteMenu(false); if (xrayIsOpen()) return closeXraySpotlight(); if (hotkeyHelpEl) toggleHotkeyHelp(); },
     '[': () => { try { flagSet('queueStep', 1); evaluateAchievements(); } catch(_){} stepQueue(-1); },
     ']': () => { try { flagSet('queueStep', 1); evaluateAchievements(); } catch(_){} stepQueue(1); },
     j: () => { try { flagSet('queueTop', 1); evaluateAchievements(); } catch(_){} scrollQueueTop(); },
@@ -9432,7 +9657,6 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
 
   function registerMenus() {
     [
-      ['Toggle left sidebar', 'hideLeftSidebar'],
       ['Toggle recommendations', 'hideRightColumn'],
       ['Toggle header', 'hideHeader'],
       ['Toggle ambient mode', 'ambientMode'],
@@ -9473,7 +9697,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     window.addEventListener('keydown', onUserActivity, true);
 
     initShake();
-    labelHeader();
+    syncHeader();
 
     // X-Ray pause / play
     document.addEventListener('pause', (e) => {
@@ -9496,7 +9720,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
       requestAnimationFrame(() => {
         queued = false;
         syncPlaylistDom();
-        labelHeader();
+        syncHeader();
         if (goonActive()) markGoonActionBar();
         if (settings.ambientMode) handleAmbient();
       });

@@ -11,7 +11,7 @@
 
     function pageHtml() {
       const s = settings, wide = s.theaterMode;
-      const noSide = wide || s.hideLeftSidebar, noRecs = wide || s.hideRightColumn;
+      const noSide = true, noRecs = wide || s.hideRightColumn;
       const margin = noSide && noRecs ? px(s.pageMargin) : noSide ? px(24) : 0;
       return `
         <div class="cols" style="top: ${px(s.hideHeader ? s.headerTopMargin : 64)}">
@@ -74,6 +74,17 @@
         return stage(`<i class="video" style="position: absolute; inset: 0; border-radius: 0"></i>${!shown ? '' : card
           ? `<div class="card"><i class="photo">${s.xrayShowFlags ? '<b class="flag"></b>' : ''}</i><div>${bars(5)}</div></div>`
           : `<div class="pill" style="bottom: ${px(s.xrayPillBottom)}">3 performers</div>`}`);
+      },
+
+      logo(item) {
+        const [, stack, weight] = logoFont(item.font || settings.logoFont);
+        const box = palEl('div', 'ds-preview font ds-root');
+        box.style.setProperty('--sample', stack);
+        const name = palEl('b', 'pmv-pv-logo');
+        name.style.fontWeight = weight;
+        name.append(palEl('span', '', 'PMV'), 'Haven');
+        box.append(name);
+        return box;
       },
 
       font(item) {

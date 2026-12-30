@@ -10,7 +10,7 @@ let failed = 0; const ok = (pass, name) => { if (!pass) failed++; console.log((p
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('**/*', (r) => (r.request().resourceType() === 'document' ? r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>PMVHaven</title><body style="background:#0f0f0f"><main></main>' }) : r.abort()));
   await page.addInitScript((src) => {
-    window.S = { hideLeftSidebar: true };
+    window.S = {};
     Object.assign(window, {
       GM_getValue: (k, d) => (k in S ? S[k] : d), GM_setValue: (k, v) => { S[k] = v; }, GM_registerMenuCommand() {}, GM_addValueChangeListener() {}, GM_xmlhttpRequest() {},
       GM_addStyle: (css) => { const s = document.createElement('style'); s.textContent = css; document.documentElement.appendChild(s); },
@@ -176,7 +176,7 @@ let failed = 0; const ok = (pass, name) => { if (!pass) failed++; console.log((p
   await type('version');
   ok((await page.locator('#pmv-pal-detail').textContent()).includes('Version ') && await page.locator('.ds-info-keys .ds-kbd').count() > 15, 'Info shows the version and the shortcuts');
   await shot('info');
-  for (const [text, name] of [['auto-hide action', 'goon'], ['glow spread', 'glow'], ['palette backdrop', 'blur'], ['grid columns', 'grid'], ['nationality', 'xray-card'], ['pill height', 'xray-pill'], ['hide left', 'page'], ['x-ray stats', 'stats'], ['page health', 'health']]) {
+  for (const [text, name] of [['auto-hide action', 'goon'], ['glow spread', 'glow'], ['palette backdrop', 'blur'], ['grid columns', 'grid'], ['nationality', 'xray-card'], ['pill height', 'xray-pill'], ['hide header', 'page'], ['x-ray stats', 'stats'], ['page health', 'health']]) {
     await type(text);
     const d = await page.locator('#pmv-pal-detail').evaluate((n) => [n.children.length, n.querySelector('.ds-preview') ? n.querySelector('.ds-preview').offsetHeight : -1]);
     ok(d[0] > 2 && d[1] !== 0, 'the pane shows ' + name);

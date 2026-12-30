@@ -15,7 +15,7 @@
     const prefix = p.prefix || PAL.mode || '';
     if (prefix && PAL.mode !== prefix) PAL.mode = prefix;
     const label = { '/': 'Search', '>': 'Commands', '@': 'Models', '#': 'Tags', '~': 'Music' }[prefix] || '';
-    const page = prefix === '>' && (PAL.view === 'ach' || !(PAL.input && PAL.input.value)) && { settings: 'Settings', font: 'Site font', ach: 'Achievements' }[PAL.view];
+    const page = prefix === '>' && (PAL.view === 'ach' || !(PAL.input && PAL.input.value)) && { settings: 'Settings', font: 'Site font', logo: 'Logo font', ach: 'Achievements' }[PAL.view];
     PAL.chip.textContent = page || label;
     PAL.chip.hidden = !label;
     // Hide the quick-prefix buttons once a mode is active or the user is typing

@@ -1,5 +1,4 @@
   const defaults = {
-    hideLeftSidebar: false,
     hideRightColumn: false,
     hideHeader: false,
     ambientMode: false,
@@ -11,6 +10,7 @@
     goonAutoHide: false,
     goonAutoHideDelay: 3,
     fontFamily: 'system-ui',
+    logoFont: 'site',
     accentColor: '#f97316',
     ambientSpread: 28,
     ambientBlur: 72,
@@ -87,7 +87,6 @@
 
   // Human-readable names for status messages
   const LABELS = {
-    hideLeftSidebar: 'Left sidebar',
     hideRightColumn: 'Recommendations',
     hideHeader: 'Header',
     ambientMode: 'Ambient glow',
@@ -99,6 +98,7 @@
     goonAutoHide: 'Action bar auto-hide',
     goonAutoHideDelay: 'Auto-hide delay',
     fontFamily: 'Font',
+    logoFont: 'Logo font',
     accentColor: 'Accent color',
     ambientSpread: 'Ambient spread',
     ambientBlur: 'Ambient blur',
@@ -162,7 +162,7 @@
 
   // Per-page profiles: these keys are stored separately for video and playlist pages (when enabled)
   const PROFILE_KEYS = [
-    'hideLeftSidebar', 'hideRightColumn', 'hideHeader', 'theaterMode', 'goonMode', 'goonAutoHide',
+    'hideRightColumn', 'hideHeader', 'theaterMode', 'goonMode', 'goonAutoHide',
     'goonVideoSize', 'goonActionsScale', 'goonAutoHideDelay', 'toastGoonOffset',
     'goonBtnLike', 'goonBtnDislike', 'goonBtnFavorite', 'goonBtnWatchLater',
     'goonBtnPlaylist', 'goonBtnRepost', 'goonBtnDownload', 'goonBtnReport',
