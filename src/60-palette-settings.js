@@ -33,6 +33,8 @@
         B('theaterMode', 'Theater mode', 'Widens the player and hides everything around it.'),
         B('goonMode', 'Goon mode', 'Full-screen player with the action bar. Works on video, playlist and random pages.'),
         B('autoPip', 'Picture-in-picture on tab switch', 'Switch tabs during playback and the video floats in a small window.'),
+        B('shakePreview', 'Shake to preview', 'Wiggle the pointer on a video card to play it in a small window. Move sideways to scrub, press W for Watch Later, hold the mouse button to open the page at the same second.'),
+        E('shakeSensitivity', 'Shake sensitivity', 'How little wiggle opens the preview.', [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']]),
         R('goonVideoSize', 'Video size', 'How much of the screen the player fills in Goon mode.', '%'),
       ]},
       { id: 'goonbar', title: 'Goon action bar', items: [
