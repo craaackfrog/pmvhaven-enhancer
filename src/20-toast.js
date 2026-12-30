@@ -50,6 +50,8 @@
     if (/^metro/i.test(key)) return METRO_ICON;
     if (/^ambient/i.test(key)) return TOAST_ICONS.sparkles;
     if (/^accent|preset/i.test(key)) return TOAST_ICONS.palette;
+    if (/^goon/i.test(key)) return TOAST_ICONS.goonMode;
+    if (/^pl[A-Z]/.test(key)) return TOAST_ICONS.plHidden;
     if (/^font/i.test(key)) return TOAST_ICONS.type;
     return TOAST_ICONS.sliders;
   }

@@ -11,7 +11,7 @@
   }
 
   /** Display formatting for slider values, keyed by setting. */
-  const METRO_SOUNDS = [['click', 'Click'], ['wood', 'Woodblock'], ['hat', 'Hi-hat'], ['beep', 'Beep']];
+  const METRO_SOUNDS = [['click', 'Click'], ['wood', 'Wood'], ['hat', 'Hi-hat'], ['beep', 'Beep']];
 
   const FORMAT = {
     gridColumns: v => (v === 0 ? 'Auto' : String(v)),

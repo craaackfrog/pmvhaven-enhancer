@@ -1,12 +1,9 @@
   // ---- Settings in the palette ----------------------------------------------
   // Sections are data. Values are read from `settings` and written through save(),
-  // the single write path shared by every setting.
+  // the single write path shared by every setting. Each item has one control, drawn in its row.
   function palRangeOf(key) {
-    for (const list of Object.values(SLIDERS)) {
-      const e = list.find(x => x[0] === key);
-      if (e) return { min: e[2], max: e[3], step: e[4] };
-    }
-    return { min: 0, max: 100, step: 1 };
+    const e = Object.values(SLIDERS).flat().find(x => x[0] === key);
+    return { min: e[2], max: e[3], step: e[4] };
   }
 
   /** Empties a stored map. Returns the function that puts it back. */
@@ -20,167 +17,279 @@
     };
   }
 
+  /** `more` can hold: sub (second line of the row), words (extra search words) and preview (a name in PAL_PREVIEWS). */
   function palSettingSections() {
-    const B = (k, label, desc) => ({ t: 'bool', k, label, desc });
-    const R = (k, label, desc, u = '') => ({ t: 'range', k, label, desc, u, ...palRangeOf(k) });
-    const E = (k, label, desc, options) => ({ t: 'enum', k, label, desc, options });
-    const C = (k, label, desc) => ({ t: 'color', k, label, desc });
-    const T = (k, label, desc) => ({ t: 'text', k, label, desc });
-    const A = (label, desc, run) => ({ t: 'act', label, desc, run });
-    const goonButtons = BTN_LABELS.map(([k, label]) => B(k, label + ' button', 'Shows the ' + label + ' button on the action bar.'));
+    const B = (k, label, desc, more) => ({ t: 'bool', k, label, desc, ...more });
+    const R = (k, label, desc, u = '', more) => ({ t: 'range', k, label, desc, u, ...palRangeOf(k), ...more });
+    const E = (k, label, desc, options, more) => ({ t: 'enum', k, label, desc, options, ...more });
+    const T = (k, label, desc, more) => ({ t: 'text', icon: TOAST_ICONS.key, k, label, desc, ...more });
+    const A = (label, desc, icon, run, more) => ({ t: 'act', label, desc, icon, run, ...more });
+    const I = TOAST_ICONS;
+    const page = { preview: 'page' }, goon = { preview: 'goon' }, glow = { preview: 'glow' }, xray = { preview: 'xray' };
     return [
-      { id: 'layout', title: 'Layout', items: [
-        B('hideLeftSidebar', 'Hide left sidebar', 'Hides the site menu on the left.'),
-        B('hideRightColumn', 'Hide recommendations', 'Hides the suggested videos column.'),
-        B('hideHeader', 'Hide header', 'Hides the top bar until the pointer touches the top edge.'),
-        R('gridColumns', 'Grid columns', 'Cards per row. 0 keeps the site\'s own layout.', 'cols'),
-        R('pageMargin', 'Side margins', 'Space on each side. Only applies when both sidebars are hidden.', 'px'),
-        R('headerTopMargin', 'Space above content', 'Gap left at the top when the header is hidden.', 'px'),
-        B('reducedMotion', 'Reduce motion', 'Turns off most animations in the panel, toasts and overlays.'),
-        B('sounds', 'Sound effects', 'Soft tones for the palette, X-Ray, favorites, Watch Later, errors and achievements.'),
-        B('perPageProfiles', 'Per-page settings', 'Videos and playlists each keep their own layout, Goon and queue settings.'),
+      { title: 'Appearance', items: [
+        { t: 'color', k: 'accentColor', label: 'Accent color', desc: 'The color of buttons, selection and links.', options: getPresets().map(hex => [hex, PRESET_NAMES[hex] || hex]), words: 'theme colour preset', preview: 'accent' },
+        { t: 'custom', k: 'accentColor', id: 'accentCustom', label: 'Custom color', desc: 'Any color you like. Save it as a preset to keep it in the row above.', words: 'accent colour hex picker', preview: 'accent' },
+        A('Save color as preset', 'Adds the current accent color to your presets.', I.palette, palSavePreset, { words: 'accent' }),
+        A('Reset accent color', 'Puts the accent color back to the original.', I.palette, () => save('accentColor', DEFAULT_ACCENT), { words: 'default' }),
+        { t: 'page', k: 'fontFamily', label: 'Site font', sub: palFontName(settings.fontFamily), desc: 'The typeface of the site and the enhancer.', view: 'font', words: 'typeface typography ' + FONT_OPTIONS.map(f => f[1]).join(' '), preview: 'font' },
+        R('searchBgBlur', 'Palette backdrop blur', 'How much the page behind the palette blurs.', 'px', { words: 'search background', preview: 'blur' }),
+        B('reducedMotion', 'Reduce motion', 'Turns off most animations in the panel, toasts and overlays.', { words: 'reduced animation' }),
+        B('sounds', 'Sound effects', 'Soft tones for the palette, X-Ray, favorites, Watch Later, errors and achievements.', { words: 'audio mute' }),
       ]},
-      { id: 'player', title: 'Player', items: [
-        B('theaterMode', 'Theater mode', 'Widens the player and hides everything around it.'),
-        B('goonMode', 'Goon mode', 'Full-screen player with the action bar. Works on video, playlist and random pages.'),
-        B('autoPip', 'Picture-in-picture on tab switch', 'Switch tabs during playback and the video floats in a small window.'),
+      { title: 'Layout', items: [
+        B('hideLeftSidebar', 'Hide left sidebar', 'Hides the site menu on the left.', page),
+        B('hideRightColumn', 'Hide recommendations', 'Hides the suggested videos column.', { ...page, words: 'right column sidebar' }),
+        B('hideHeader', 'Hide header', 'Hides the top bar until the pointer touches the top edge.', page),
+        R('headerTopMargin', 'Top space', 'The gap left at the top when the header is hidden.', 'px', { ...page, sub: 'With no header', words: 'margin above content' }),
+        R('pageMargin', 'Side margins', 'Space on each side. Only applies when both sidebars are hidden.', 'px', { ...page, sub: 'With no sidebars', words: 'page' }),
+        R('gridColumns', 'Grid columns', 'Video cards per row. Auto keeps the site\'s own layout.', '', { sub: 'Cards per row', preview: 'grid' }),
+        B('perPageProfiles', 'Per-page settings', 'Videos and playlists each keep their own layout, Goon and queue settings.', { words: 'profiles' }),
+      ]},
+      { title: 'Player', items: [
+        B('theaterMode', 'Theater mode', 'Widens the player and hides everything around it.', page),
+        B('goonMode', 'Goon mode', 'Full-screen player with the action bar. Works on video, playlist and random pages.', goon),
+        R('goonVideoSize', 'Video size', 'How much of the screen the player fills in Goon mode.', '%', { ...goon, sub: 'In Goon mode' }),
+        B('autoPip', 'Picture-in-picture on tab switch', 'Switch tabs during playback and the video floats in a small window.', { words: 'auto pip' }),
         B('shakePreview', 'Shake to preview', 'Wiggle the pointer on a video card to play it in a small window. Move sideways to scrub, press W for Watch Later, hold the mouse button to open the page at the same second.'),
         E('shakeSensitivity', 'Shake sensitivity', 'How little wiggle opens the preview.', [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']]),
-        R('goonVideoSize', 'Video size', 'How much of the screen the player fills in Goon mode.', '%'),
       ]},
-      { id: 'goonbar', title: 'Goon action bar', items: [
-        B('goonAutoHide', 'Auto-hide action bar', 'Hides the action bar after a few idle seconds. Move the mouse to bring it back.'),
-        R('goonAutoHideDelay', 'Hide after', 'Idle seconds before the action bar hides.', 's'),
-        R('goonActionsScale', 'Button size', 'Size of the action buttons.', '×'),
-        R('toastGoonOffset', 'Message height', 'How far status messages sit above the action bar.', 'px'),
-        ...goonButtons,
+      { title: 'Goon action bar', items: [
+        B('goonAutoHide', 'Auto-hide action bar', 'Hides the action bar after a few idle seconds. Move the mouse to bring it back.', goon),
+        R('goonAutoHideDelay', 'Hide after', 'Idle seconds before the action bar hides.', 's', { sub: 'Idle time' }),
+        R('goonActionsScale', 'Button size', 'Size of the action buttons.', '×', { ...goon, words: 'scale' }),
+        R('toastGoonOffset', 'Message height', 'How far status messages sit above the bottom edge in Goon mode.', 'px', { ...goon, words: 'toast' }),
+        ...BTN_LABELS.map(([k, label]) => B(k, label + ' button', 'Shows the ' + label + ' button on the action bar.', goon)),
       ]},
-      { id: 'look', title: 'Look & ambient', items: [
-        C('accentColor', 'Accent color', 'Pick a color, or type a hex value. Default restores the original.'),
-        A('Save this color as a preset', 'Adds the current accent color to your presets.', palSavePreset),
-        A('Reset to default', 'Puts the accent color back to the original.', () => save('accentColor', DEFAULT_ACCENT)),
-        E('fontFamily', 'Site font', 'Typeface for the enhancer\'s interface.', FONT_OPTIONS),
-        B('ambientMode', 'Ambient lighting', 'Tints the page with colors from the video.'),
-        R('ambientSpread', 'Glow spread', 'How far the glow reaches.', 'px'),
-        R('ambientBlur', 'Glow blur', 'How soft the glow is.', 'px'),
-        R('ambientBrightness', 'Glow brightness', 'How strong the glow is.', ''),
-        R('ambientSaturate', 'Glow saturation', 'How vivid the glow is.', ''),
-        R('ambientScale', 'Glow scale', 'How big the glow layer is.', ''),
-        R('searchBgBlur', 'Search backdrop blur', 'How much the page behind search blurs.', 'px'),
+      { title: 'Ambient lighting', items: [
+        B('ambientMode', 'Ambient lighting', 'Tints the page with colors from the video.', { ...glow, words: 'glow' }),
+        R('ambientSpread', 'Glow spread', 'How far the glow reaches.', '%', glow),
+        R('ambientBlur', 'Glow blur', 'How soft the glow is.', 'px', glow),
+        R('ambientBrightness', 'Glow brightness', 'How strong the glow is.', '', glow),
+        R('ambientSaturate', 'Glow saturation', 'How vivid the glow is.', '', glow),
+        R('ambientScale', 'Glow scale', 'How big the glow layer is.', '', glow),
       ]},
-      { id: 'playlist', title: 'Playlist', items: [
-        R('plWidth', 'Width', 'Playlist width, collapsed and expanded.', 'px'),
-        R('plGoonOffset', 'Offset', 'How far the playlist sits above the action bar.', 'px'),
-        B('plShowControls', 'Shuffle, loop and auto buttons', 'Shows the playback buttons above the queue.'),
+      { title: 'Playlist', items: [
+        B('plHidden', 'Hide queue', 'Hides the queue on playlist pages.', { words: 'playlist panel' }),
+        R('plWidth', 'Queue width', 'Width of the queue, collapsed and expanded.', 'px', { ...goon, words: 'playlist panel' }),
+        R('plGoonOffset', 'Queue height', 'How far the queue sits above the bottom edge in Goon mode.', 'px', { ...goon, sub: 'In Goon mode', words: 'playlist panel offset' }),
+        B('plShowControls', 'Shuffle, loop and auto buttons', 'Shows the playback buttons above the queue.', goon),
       ]},
-      { id: 'metro', title: 'Metronome & session', items: [
+      { title: 'Metronome & session', items: [
+        A('Start or stop metronome', 'Same as pressing M.', I.metro, () => palHotkey('m'), { words: 'toggle' }),
+        A('Tap tempo', 'Press Enter on each beat, or B outside the palette.', I.metro, () => palHotkey('b'), { words: 'bpm' }),
         R('metroBpm', 'Tempo', 'Beats per minute.', 'BPM'),
         R('metroVolume', 'Click volume', 'How loud the click is.', '%'),
-        E('metroSound', 'Click sound', 'The sound on each beat.', METRO_SOUNDS),
-        B('metroPulse', 'Edge flash on each beat', 'A soft accent flash around the player.'),
+        E('metroSound', 'Click sound', 'The sound on each beat.', METRO_SOUNDS, { words: 'woodblock' }),
+        B('metroPulse', 'Edge flash on each beat', 'A soft accent flash around the player.', { words: 'pulse' }),
         B('metroAmbientPulse', 'Glow pulse', 'Brightens the ambient glow on each beat. Needs ambient lighting on.'),
-        A('Start or stop metronome', 'Same as pressing M.', () => palHotkey('m')),
-        A('Tap tempo', 'Same as pressing B.', () => palHotkey('b')),
-        B('showSessionTimer', 'Session timer', 'A small clock at the top of the page. Press C to show or hide it. Click it to pause.'),
-        R('sessionGoalMin', 'Session goal', 'Minutes to aim for. Set to 0 to turn it off. A toast and a coin mark when you reach it.', 'min'),
-        A('Reset session timer', 'Starts the goal over from zero.', () => { resetSessionGoalProgress(); showToast('Session timer reset', 'clock'); }),
+        B('showSessionTimer', 'Session timer', 'A small clock at the top of the page. Press C to show or hide it. Click it to pause.', { ...page, icon: I.clock, words: 'clock' }),
+        R('sessionGoalMin', 'Session goal', 'Minutes to aim for. A toast and a coin mark when you reach it.', 'min'),
+        A('Reset session timer', 'Starts the goal over from zero.', I.clock, () => { resetSessionGoalProgress(); showToast('Session timer reset', 'clock'); }),
       ]},
-      { id: 'favorites', title: 'Favorites', items: [
+      { title: 'Favorites', items: [
         B('favCue', 'Favorite cue', 'A card slides in when one of your favorites is in the video, before you pause.'),
         B('favSound', 'Heartbeat sound', 'A soft lub-dub that matches the cue\'s heartbeat.'),
         B('favFirst', 'Favorites first', 'Puts favorites at the front of the performer row.'),
         B('favOnly', 'Only open for favorites', 'The spotlight opens on pause only when a favorite is in the video.'),
         B('favBirthdays', 'Birthday chips', 'Shows a chip on a favorite with a birthday in the next 7 days.'),
       ]},
-      { id: 'xray', title: 'X-Ray', items: [
-        B('xrayEnabled', 'Show performers on pause', 'Shows performer photos and names when a video pauses.'),
-        B('xrayAutoSpotlight', 'Open the card straight away', 'Skips the pill and opens the performer card as soon as the video pauses.'),
-        B('xrayShowFlags', 'Nationality flags', 'Shows the performer\'s flag on the photo.'),
+      { title: 'X-Ray', items: [
+        B('xrayEnabled', 'Show performers on pause', 'Shows performer photos and names when a video pauses.', xray),
+        B('xrayAutoSpotlight', 'Open the card straight away', 'Skips the pill and opens the performer card as soon as the video pauses.', { ...xray, words: 'auto spotlight' }),
+        B('xrayShowFlags', 'Nationality flags', 'Shows the performer\'s flag on the photo.', { ...xray, words: 'country' }),
+        R('xrayPillBottom', 'Pill height', 'Distance of the performer pill above the bottom edge.', 'px', xray),
         B('xrayShowSeen', 'Other videos with this performer', 'Lists the other videos you watched with this performer.'),
-        B('xrayHistory', 'Remember what you watch', 'Saves which performers appear in each video you watch.'),
-        R('xrayMaxNames', 'Performers per video', 'The most names taken from one video.', ''),
-        R('xrayConcurrency', 'Lookups at once', 'How many lookups run at the same time.', ''),
-        R('xrayHitDays', 'Keep matches for', 'How long a found performer stays saved.', 'days'),
-        R('xrayMissDays', 'Keep misses for', 'How long a name with no match stays saved.', 'days'),
-        R('xrayCacheMax', 'Lookup cache size', 'Oldest lookups are dropped past this.', ''),
-        R('xrayHistoryMax', 'Watch history size', 'Oldest watched videos are dropped past this.', ''),
-        R('xrayPillBottom', 'Pill height', 'Distance of the performer pill above the bottom edge.', 'px'),
-        { t: 'info', k: 'xray:stats', label: 'Stats', desc: 'What X-Ray has saved so far.', value: () => historyEntries().length + ' videos' },
+        B('xrayHistory', 'Remember what you watch', 'Saves which performers appear in each video you watch.', { words: 'watched history' }),
+        R('xrayMaxNames', 'Names per video', 'The most performer names taken from one video.', ''),
+        R('xrayConcurrency', 'Lookups at once', 'How many lookups run at the same time.', '', { words: 'parallel' }),
+        R('xrayHitDays', 'Keep matches', 'How long a found performer stays saved.', 'days', { words: 'cache' }),
+        R('xrayMissDays', 'Keep misses', 'How long a name with no match stays saved.', 'days', { words: 'cache' }),
+        R('xrayCacheMax', 'Lookup cache size', 'Oldest lookups are dropped past this.', '', { words: 'limit' }),
+        R('xrayHistoryMax', 'History size', 'Oldest watched videos are dropped past this.', '', { words: 'limit watch' }),
+        { t: 'info', id: 'xrayStats', icon: PAL_ICONS.xray, label: 'X-Ray stats', sub: historyEntries().length + ' videos recorded', desc: 'What X-Ray has saved so far.', words: 'cache', pane: palXrayStats },
       ]},
-      { id: 'api', title: 'API keys', items: [
-        T('tpdbToken', 'ThePornDB API key', 'Bring your own key for X-Ray performer lookups.'),
-        T('pmvApiKey', 'PMVHaven API key', 'Optional. From pmvhaven.com/api-keys. Authenticates /user/* requests when a session cookie is not enough.'),
-        A('Test ThePornDB key', 'Sends a quick test request and shows the result.', palTestKey),
-        A('Test PMVHaven API key', 'Sends a quick test request and shows the result.', palTestPmvKey),
+      { title: 'API keys', items: [
+        T('tpdbToken', 'ThePornDB API key', 'Bring your own key for X-Ray performer lookups.', { words: 'token' }),
+        T('pmvApiKey', 'PMVHaven API key', 'Optional. From pmvhaven.com/api-keys. Used for your lists when the session cookie is not enough.', { words: 'token' }),
+        A('Test ThePornDB key', 'Sends a quick test request and shows the result.', I.key, palTestKey),
+        A('Test PMVHaven API key', 'Sends a quick test request and shows the result.', I.key, palTestPmvKey),
       ]},
-      { id: 'data', title: 'Data', items: [
-        A('Export lookups', 'Saves your lookups, watched history and picks to a file.', () => exportXrayData()),
-        A('Clear lookup cache', 'Forgets saved lookups. The next pause looks them up again.', () => { const undo = palWipe(XRAY_CACHE_KEY); flagSet('xrayCacheCleared', 1); evaluateAchievements(); showToast('X-Ray lookup cache cleared', 'trash', { undo }); }),
-        A('Forget picks', 'Forgets which match you chose for each name.', () => { const undo = palWipe(XRAY_PICKS_KEY); showToast('Picks forgotten', 'trash', { undo }); }),
-        A('Clear watched history', 'Forgets which videos each performer appeared in.', () => { const undo = palWipe(XRAY_APPEAR_KEY); showToast('Watched history cleared', 'trash', { undo }); }),
+      { title: 'Data', items: [
+        A('Save settings to a file', 'Downloads every setting as one JSON file.', I.download, exportSettings, { words: 'backup export' }),
+        A('Load settings from a file', 'Restores settings from a file you saved earlier.', I.upload, palPickSettingsFile, { words: 'backup import restore' }),
+        A('Export lookups', 'Saves your lookups, watched history and picks to a file.', I.download, () => exportXrayData(), { words: 'backup x-ray' }),
+        A('Clear lookup cache', 'Forgets saved lookups. The next pause looks them up again.', I.trash, () => { const undo = palWipe(XRAY_CACHE_KEY); flagSet('xrayCacheCleared', 1); evaluateAchievements(); showToast('X-Ray lookup cache cleared', 'trash', { undo }); }),
+        A('Forget picks', 'Forgets which match you chose for each name.', I.trash, () => { const undo = palWipe(XRAY_PICKS_KEY); showToast('Picks forgotten', 'trash', { undo }); }),
+        A('Clear watched history', 'Forgets which videos each performer appeared in.', I.trash, () => { const undo = palWipe(XRAY_APPEAR_KEY); showToast('Watched history cleared', 'trash', { undo }); }),
+        A('Check page health', 'Looks for page elements the site may have renamed. The player and the action bar are only checked on pages with a video.', I.info,
+          () => { runHealthCheck(); flagSet('healthRecheck', 1); evaluateAchievements(); palRender(true); }, { sub: palHealthStatus(), words: 'status again', pane: palHealthPane }),
       ]},
-      { id: 'health', title: 'Page health', items: [
-        ...HEALTH_CHECKS.map((c, i) => ({ t: 'info', k: 'health:' + i, label: c.label,
-          desc: c.scope === 'video' ? 'Needs a video on the page.' : c.scope === 'goon' ? 'Needs Goon mode on a video.' : 'Checks this part of the page.',
-          value: () => palHealthValue(c.label) })),
-        { t: 'info', k: 'health:status', label: 'Status', desc: 'Result of the last check.', value: palHealthStatus },
-        A('Check again', 'Looks for page elements the site may have renamed. Player and action-bar checks only run on pages with a video.', () => { runHealthCheck(); flagSet('healthRecheck', 1); evaluateAchievements(); palRender(true); }),
+      { title: 'Info', items: [
+        { t: 'info', id: 'info', icon: I.info, label: 'PMVHaven Enhancer', sub: 'Version ' + VERSION, desc: '', words: 'about shortcuts keys help backup', fullPane: palInfoPane },
       ]},
     ];
   }
 
-  /** Display text for a settings item's current value. */
-  function palSetValueText(item) {
-    if (item.t === 'info') return String(item.value());
-    const v = settings[item.k];
-    if (item.t === 'bool') return v ? 'On' : 'Off';
-    if (item.t === 'enum') { const o = item.options.find(([val]) => val === v); return o ? o[1] : String(v); }
-    if (item.t === 'color') return String(v || '');
-    if (item.t === 'text') return v ? 'Saved' : 'Not set';
+  const PRESET_NAMES = { '#f97316': 'Orange', '#ff24af': 'Pink', '#22d3ee': 'Cyan', '#a78bfa': 'Violet' };
+  const palFontName = value => (FONT_OPTIONS.find(f => f[0] === value) || [0, value])[1];
+
+  function palFontRows() {
+    return FONT_OPTIONS.map(([value, label]) => {
+      const on = settings.fontFamily === value;
+      return palSetRow({ t: 'act', id: 'font:' + value, icon: on ? 'check' : TOAST_ICONS.type, label, sub: on ? 'In use' : '', desc: '', font: value, preview: 'font', run: () => save('fontFamily', value) });
+    });
+  }
+
+  /** Text beside a slider. */
+  function palValueText(item) {
+    const v = Number(settings[item.k]);
+    if (item.k === 'gridColumns' && !v) return 'Auto';
+    if (item.k === 'sessionGoalMin' && !v) return 'Off';
+    if (item.k === 'metroVolume') return Math.round(v * 100) + '%';
+    const dec = (String(item.step).split('.')[1] || '').length;
+    return v.toFixed(dec) + (item.u && !['%', '×'].includes(item.u) ? ' ' : '') + (item.u === 'days' && v === 1 ? 'day' : item.u);
+  }
+
+  /** The left and right arrows change these. */
+  const palAdjustable = r => !!r && r.t === 'set' && ['range', 'enum', 'color'].includes(r.item.t);
+
+  function palNudge(item, dir, wraps) {
     if (item.t === 'range') {
-      if (item.k === 'gridColumns') return v === 0 ? 'Auto' : String(v);
-      if (item.k === 'sessionGoalMin') return v === 0 ? 'Off' : v + ' min';
-      if (item.k === 'metroVolume') return Math.round(Number(v) * 100) + '%';
       const dec = (String(item.step).split('.')[1] || '').length;
-      return Number(v).toFixed(dec) + (item.u ? (item.u.startsWith('%') || item.u === '×' ? '' : ' ') + item.u : '');
-    }
-    return '';
-  }
-
-  /** Step a range or enum item with ←/→. */
-  function palNudge(r, dir) {
-    const item = r.item;
-    if (item.t === 'enum') {
-      const i = item.options.findIndex(([val]) => val === settings[item.k]);
-      const n = item.options.length;
-      const next = item.options[(i + dir + n) % n][0];
-      save(item.k, next, false);
-    } else if (item.t === 'range') {
-      const dec = (String(item.step).split('.')[1] || '').length;
-      const raw = Number(settings[item.k]) + dir * item.step;
-      const v = Math.min(item.max, Math.max(item.min, Number(raw.toFixed(dec))));
+      const v = Math.min(item.max, Math.max(item.min, Number((Number(settings[item.k]) + dir * item.step).toFixed(dec))));
       if (v !== Number(settings[item.k])) save(item.k, v, false);
+      return;
     }
-    palRender(true);
+    const n = item.options.length;
+    const at = item.options.findIndex(([v]) => v === settings[item.k]) + dir;
+    const next = item.options[wraps ? (at + n) % n : Math.max(0, Math.min(n - 1, at))];
+    if (next && next[0] !== settings[item.k]) save(item.k, next[0], false);
   }
 
-  function palSetRow(item, secId) {
-    const row = { t: 'set', item, secId, label: item.label, sub: item.desc };
-    if (item.t === 'bool') row.on = () => !!settings[item.k];
-    return row;
+  const palSetRow = item => ({ t: 'set', item, label: item.label, sub: item.sub });
+
+  /** The control at the end of a row. */
+  function palControl(r, i) {
+    const item = r.item;
+    const end = palEl('span', 'ds-row-end');
+    const pick = value => { PAL.index = i; save(item.k, value); };
+    if (item.t === 'bool') {
+      end.appendChild(palSwitch(palKey(r), item.label, !!settings[item.k], () => pick(!settings[item.k])));
+    } else if (item.t === 'enum') {
+      end.appendChild(palSegment(palKey(r), item.label, item.options, settings[item.k], pick));
+    } else if (item.t === 'range') {
+      end.appendChild(DS.range(item.label, item, settings[item.k]));
+      const inp = end.firstChild;
+      inp.nextElementSibling.textContent = palValueText(item);
+      inp.addEventListener('pointerdown', () => { PAL.dragging = true; });
+      inp.addEventListener('input', () => {
+        palSaveInPlace(item, Number(inp.value));
+        DS.setRange(inp, inp.value);
+        inp.nextElementSibling.textContent = palValueText(item);
+        palSelect(i, false);
+      });
+    } else if (item.t === 'color') {
+      end.classList.add('pmv-pal-swatches');
+      item.options.forEach(([hex, name]) => {
+        const b = palEl('button', 'ds-swatch');
+        b.type = 'button';
+        b.tabIndex = -1;
+        b.dataset.tip = name;
+        b.setAttribute('aria-label', name);
+        b.setAttribute('aria-pressed', String(hex === String(settings.accentColor).toLowerCase()));
+        b.style.setProperty('--swatch', hex);
+        b.addEventListener('click', e => { e.stopPropagation(); pick(hex); });
+        end.appendChild(b);
+      });
+    } else if (item.t === 'custom') {
+      const inp = palEl('input', 'ds-swatch');
+      inp.type = 'color';
+      inp.tabIndex = -1;
+      inp.value = settings.accentColor;
+      inp.setAttribute('aria-label', item.label);
+      inp.addEventListener('click', e => { e.stopPropagation(); palSelect(i, false); });
+      inp.addEventListener('input', () => palSaveInPlace(item, inp.value));
+      inp.addEventListener('change', () => pick(inp.value));
+      end.appendChild(inp);
+    } else if (item.t === 'text') {
+      end.appendChild(palKeyField(item, i));
+    } else if (item.t === 'page' || item.t === 'info') {
+      end.appendChild(palIcon('right', 14));
+    }
+    return end;
   }
 
-  /** Rows for the ">" mode: the section list, or search across every setting. */
-  function palSettingsRootRows(q) {
-    const sections = palSettingSections();
-    if (!q) return sections.map(s => ({ t: 'sec', id: s.id, label: s.title, sub: s.items.length + ' settings' }));
-    const hits = [];
-    sections.forEach(s => s.items.forEach(item => {
-      if (item.label.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q)) hits.push(palSetRow(item, s.id));
-    }));
-    return hits.slice(0, 16);
+  /** Saves without drawing the rows again, which would end a drag, close the color picker or lose a click. */
+  function palSaveInPlace(item, value) {
+    const was = PAL.dragging;
+    PAL.dragging = true;
+    save(item.k, value, false);
+    PAL.dragging = was;
   }
 
+  /** Field for an API key. It saves on Enter and when it loses the focus. */
+  function palKeyField(item, i) {
+    const holder = document.createDocumentFragment();
+    const inp = palEl('input', 'pmv-pal-key');
+    inp.type = 'password';
+    inp.value = String(settings[item.k] || '');
+    inp.placeholder = 'Paste your key';
+    inp.autocomplete = 'off';
+    inp.spellcheck = false;
+    inp.tabIndex = -1;
+    inp.setAttribute('aria-label', item.label);
+    inp.addEventListener('click', e => { e.stopPropagation(); palSelect(i, false); });
+    inp.addEventListener('change', () => {
+      inp.value = inp.value.trim();
+      palSaveInPlace(item, inp.value);
+      showToast(inp.value ? item.label + ' saved' : item.label + ' removed', 'key'); // never the key itself
+    });
+    inp.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key !== 'Enter' && e.key !== 'Escape') return;
+      e.preventDefault();
+      if (e.key === 'Escape') inp.value = String(settings[item.k] || '');
+      PAL.input.focus();
+    });
+    const eye = icoBtn('pmv-pal-act', 'eye', 14);
+    eye.tabIndex = -1;
+    eye.dataset.tip = 'Show or hide the key';
+    eye.setAttribute('aria-label', 'Show or hide the key');
+    eye.addEventListener('click', e => { e.stopPropagation(); inp.type = inp.type === 'password' ? 'text' : 'password'; });
+    holder.append(inp, eye);
+    return holder;
+  }
+
+  // ---- Finding settings -----------------------------------------------------
+
+  /** Commands, then every setting by section, then the links. Each row shows once. */
+  function palCommandGroups() {
+    return [
+      { label: 'Commands', rows: palCommands() },
+      ...palSettingSections().map(s => ({ label: s.title, rows: s.items.map(palSetRow) })),
+      { label: 'Go to', links: true, rows: palLinks() },
+    ];
+  }
+
+  function palRowText(r, group) {
+    const item = r.item || r;
+    return [group, r.label, r.sub, item.desc, item.words, ...(item.options || []).map(o => o[1])].join(' ').toLowerCase();
+  }
+
+  /** Groups for ">": all but the links when nothing is typed, else the rows with every typed word. */
+  function palFind(q) {
+    const words = q.split(/\s+/).filter(Boolean);
+    return palCommandGroups()
+      .filter(g => words.length || !g.links)
+      .map(g => ({ label: g.label, rows: g.rows.filter(r => words.every(w => palRowText(r, g.label).includes(w))) }));
+  }
+
+  /** The best few of them for a plain search, by title first, so they do not bury the videos. */
+  function palFindTop(q) {
+    const score = r => { const t = r.label.toLowerCase(); return t === q ? 0 : t.startsWith(q) ? 1 : t.includes(q) ? 2 : 3; };
+    return palFind(q).flatMap(g => g.rows).sort((a, b) => score(a) - score(b)).slice(0, 4);
+  }
 
   /** X-Ray stats block in the palette, with a Refresh button. */
   function palXrayStats(d) {
@@ -226,127 +335,15 @@
       d.appendChild(palEl('div', 'pmv-pal-lbl', 'Most seen'));
       top.forEach(r => d.appendChild(palEl('div', 'pmv-pal-setval', r.name + '  ·  ' + r.n + '×')));
     }
-    const acts = palEl('div', 'pmv-pal-acts-row');
-    const b = palEl('button', 'pmv-pal-btn pmv-pal-btn-ghost', 'Refresh stats');
-    b.type = 'button';
-    b.addEventListener('click', e => { e.stopPropagation(); palDetail(PAL.rows[PAL.index]); });
-    acts.appendChild(b);
-    d.appendChild(acts);
   }
 
-  /** Pane of one setting: its name, what it does and, unless the row has a switch, its control. */
+  /** Pane of one setting: its name, what it does and a preview of the effect. The control is in the row. */
   function palSettingDetail(d, item) {
-    d.append(palEl('div', 'pmv-pal-title', item.label), palEl('div', 'pmv-pal-hint', item.desc));
-    if (item.k === 'xray:stats') return palXrayStats(d);
-    if (item.t === 'bool' || item.t === 'info') return;
-    const box = palEl('div', 'pmv-pal-control');
-    if (item.t === 'enum' && item.options.length <= 4) {
-      box.appendChild(palSegment('detail:' + item.k, item.label, item.options, settings[item.k], v => save(item.k, v)));
-    } else if (item.t === 'enum') {
-      const sel = palEl('select', 'pmv-pal-select');
-      sel.setAttribute('aria-label', item.label);
-      item.options.forEach(([v, l]) => {
-        const o = document.createElement('option');
-        o.value = v; o.textContent = l; o.selected = v === settings[item.k];
-        sel.appendChild(o);
-      });
-      sel.addEventListener('change', () => save(item.k, sel.value));
-      box.appendChild(sel);
-    } else if (item.t === 'range') {
-      box.appendChild(palRangeControl(item));
-    } else if (item.t === 'text' || item.t === 'color') {
-      box.appendChild(palTextControl(item));
-    } else if (item.t === 'act') {
-      const b = palEl('button', 'pmv-pal-btn pmv-pal-btn-ghost', 'Run');
-      b.type = 'button';
-      b.addEventListener('click', e => { e.stopPropagation(); item.run(); });
-      box.appendChild(b);
-    }
-    d.appendChild(box);
-  }
-
-  /** Slider with its value. Drags and keys update the value and the list pill without redrawing the pane. */
-  function palRangeControl(item) {
-    const wrap = palEl('div', 'pmv-pal-rng');
-    const inp = palEl('input', 'pmv-pal-range');
-    inp.type = 'range';
-    inp.setAttribute('aria-label', item.label);
-    inp.min = String(item.min); inp.max = String(item.max); inp.step = String(item.step);
-    inp.value = String(settings[item.k]);
-    const val = palEl('span', 'pmv-pal-rval', palSetValueText(item));
-    const paint = () => {
-      const pct = ((Number(inp.value) - item.min) / (item.max - item.min)) * 100;
-      inp.style.background = `linear-gradient(90deg, var(--pmv-accent) ${pct}%, var(--pmv-veil-3) ${pct}%)`;
-    };
-    paint();
-    inp.addEventListener('pointerdown', () => { PAL.dragging = true; });
-    inp.addEventListener('input', () => {
-      const was = PAL.dragging;
-      PAL.dragging = true;
-      save(item.k, Number(inp.value), false);
-      PAL.dragging = was;
-      paint();
-      val.textContent = palSetValueText(item);
-      const lp = PAL.list && PAL.list.querySelector('.pmv-pal-row.sel .pmv-pal-state');
-      if (lp) lp.textContent = palSetValueText(item);
-    });
-    inp.addEventListener('change', () => { PAL.dragging = false; });
-    wrap.append(inp, val);
-    return wrap;
-  }
-
-  /** Text and color fields with a Save button. Color also offers the presets. */
-  function palTextControl(item) {
-    const holder = document.createDocumentFragment();
-    const wrap = palEl('div', 'pmv-pal-txtc');
-    const inp = palEl('input', 'pmv-pal-edit-input');
-    inp.type = item.t === 'text' ? 'password' : 'text';
-    inp.value = String(settings[item.k] || '');
-    inp.placeholder = item.t === 'text' ? 'Paste your key' : '#f97316';
-    inp.autocomplete = 'off';
-    inp.spellcheck = false;
-    const btn = palEl('button', 'pmv-pal-btn', 'Save');
-    btn.type = 'button';
-    const commit = () => {
-      let v = inp.value.trim();
-      if (item.t === 'color') {
-        if (!HEX_RE.test(v)) { showToast('Use a hex color like #f97316', 'info'); return; }
-        v = v.toLowerCase();
-      }
-      save(item.k, v);
-    };
-    inp.addEventListener('keydown', e => {
-      e.stopPropagation();
-      if (e.key === 'Enter') { e.preventDefault(); commit(); }
-      else if (e.key === 'Escape') { e.preventDefault(); PAL.input && PAL.input.focus(); }
-    });
-    btn.addEventListener('click', e => { e.stopPropagation(); commit(); });
-    if (item.t === 'text') {
-      const eye = palEl('button', 'pmv-pal-btn pmv-pal-btn-ghost', 'Show');
-      eye.type = 'button';
-      eye.addEventListener('click', e => {
-        e.stopPropagation();
-        inp.type = inp.type === 'password' ? 'text' : 'password';
-        eye.textContent = inp.type === 'password' ? 'Show' : 'Hide';
-      });
-      wrap.append(inp, eye, btn);
-    } else {
-      wrap.append(inp, btn);
-    }
-    holder.appendChild(wrap);
-    if (item.t === 'color') {
-      const sw = palEl('div', 'pmv-pal-presets');
-      getPresets().forEach(hex => {
-        const b = palEl('button', 'pmv-pal-swatch' + (hex === String(settings.accentColor).toLowerCase() ? ' on' : ''));
-        b.type = 'button';
-        b.style.background = hex;
-        b.setAttribute('aria-label', 'Use ' + hex);
-        b.addEventListener('click', e => { e.stopPropagation(); save(item.k, hex); });
-        sw.appendChild(b);
-      });
-      holder.appendChild(sw);
-    }
-    return holder;
+    if (item.fullPane) return item.fullPane(d);
+    d.appendChild(palEl('div', 'pmv-pal-title', item.label));
+    if (item.desc) d.appendChild(palEl('div', 'pmv-pal-hint', item.desc));
+    if (item.pane) item.pane(d);
+    if (item.preview) d.appendChild(PAL_PREVIEWS[item.preview](item));
   }
 
   /** Look: save the current accent color as a preset. */
@@ -404,24 +401,25 @@
 
   function palHealthStatus() {
     if (!healthState.checkedAt) return 'Not checked yet';
-    return healthState.failing.length ? 'Not found: ' + healthState.failing.join(', ') + '. The site may have changed.' : 'Everything was found.';
+    return healthState.failing.length ? healthState.failing.length + ' not found, the site may have changed' : 'Everything was found';
   }
 
-  /** Info & backup: its own view, not part of Settings. */
-  function palInfoSection() {
-    const A = (label, desc, run) => ({ t: 'act', label, desc, run });
-    const I = (label, desc, value) => ({ t: 'info', k: 'info:' + label, label, desc, value });
-    return { id: 'info', title: 'Info & backup', items: [
-      I('Version', 'PMVHaven Enhancer adds performer lookups, a quick command palette and Goon mode controls to PMVHaven.', () => 'v' + VERSION),
-      A('Save settings to a file', 'Downloads every setting as one JSON file.', exportSettings),
-      A('Load settings from a file', 'Restores settings from a file you saved earlier.', palPickSettingsFile),
-      A('Keyboard shortcuts', 'Shows every hotkey.', toggleHotkeyHelp),
-    ]};
+  function palHealthPane(d) {
+    const grid = palEl('div', 'pmv-pal-stats');
+    HEALTH_CHECKS.forEach(c => {
+      const cell = palEl('div', 'pmv-pal-stat');
+      cell.append(palEl('b', 'pmv-pal-health', palHealthValue(c.label)), palEl('span', '', c.label));
+      grid.appendChild(cell);
+    });
+    d.appendChild(grid);
   }
 
-  function palSectionById(id) {
-    if (id === 'info') return palInfoSection();
-    return palSettingSections().find(x => x.id === id) || null;
+  function palInfoPane(d) {
+    DS.info(d, {
+      icon: palIcon(TOAST_ICONS.info, 30), name: 'PMVHaven Enhancer', version: VERSION,
+      lines: ['Performer lookups, a quick command palette and Goon mode controls for PMVHaven.'],
+      shortcuts: HOTKEY_HELP.flatMap(([, rows]) => rows.map(([keys, label]) => [keys.split(/ \/ | (?=Space)/), label])),
+    });
   }
 
   function palAchRow(a) {
@@ -489,26 +487,5 @@
     const grid = palEl('div', 'pmv-pal-agrid');
     ACHIEVEMENTS.forEach(a => grid.appendChild(palAchTile(a)));
     d.appendChild(grid);
-  }
-
-  /** Info & backup: one panel with version, backup and shortcuts. */
-  function palInfoPanel(d) {
-    d.appendChild(palIcon(TOAST_ICONS.info, 26));
-    d.appendChild(palEl('div', 'pmv-pal-title', 'Info & backup'));
-    d.appendChild(palEl('div', 'pmv-pal-setval', 'PMVHaven Enhancer v' + VERSION));
-    d.appendChild(palEl('div', 'pmv-pal-hint', 'PMVHaven Enhancer adds performer lookups, a quick command palette and Goon mode controls to PMVHaven.'));
-    d.appendChild(palEl('div', 'pmv-pal-lbl', 'Backup & shortcuts'));
-    const acts = palEl('div', 'pmv-pal-acts-row');
-    [
-      ['Save settings to a file', exportSettings],
-      ['Load settings from a file', palPickSettingsFile],
-      ['Keyboard shortcuts', toggleHotkeyHelp],
-    ].forEach(([label, run]) => {
-      const b = palEl('button', 'pmv-pal-btn pmv-pal-btn-ghost', label);
-      b.type = 'button';
-      b.addEventListener('click', e => { e.stopPropagation(); run(); palRender(true); });
-      acts.appendChild(b);
-    });
-    d.appendChild(acts);
   }
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PMVHaven Enhancer
 // @namespace    pmvhaven-enhancer
-// @version      4.14.0
+// @version      4.16.0
 // @description  PMVHaven layout, player, search, X-Ray, metronome, session goals, tap-to-BPM
 // @author       crackfrog
 // @match        https://pmvhaven.com/*
@@ -22,11 +22,11 @@
 (function () {
   'use strict';
 
-  const VERSION = '4.14.0';
+  const VERSION = '4.16.0';
 
-// enhancer-ui 0.2.0 sha256:449d58024e480ca1d09bcb9e0444a9a5b77d718b9ffb9f198c073283992c9717 Generated file: edit the enhancer-ui repo instead.
+// enhancer-ui 0.3.0 sha256:ac12cd2b633998ed6399c5481fc58d7491ca0bb0330b0832c90a46e5de355efe Generated file: edit the enhancer-ui repo instead.
 const DS = (() => {
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const CSS = `
 :root {
   /* User settings. Set them from JS: root.style.setProperty('--ds-accent', value) */
@@ -152,10 +152,141 @@ const CSS = `
 .ds-tip, .ds-tip[popover] {
   position: fixed; inset: auto; z-index: var(--ds-z-top); box-sizing: border-box; width: max-content; max-width: 240px; height: auto; margin: 0; padding: 7px 11px;
   border-radius: var(--ds-r-md); background: var(--ds-glass-tip); border: 1px solid var(--ds-line-glass); box-shadow: var(--ds-shadow-tip);
-  color: var(--ds-text-0); font-size: 12.5px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere;
+  color: var(--ds-text-0); font-size: 12.5px; font-weight: 500; line-height: 1.35; text-align: center; overflow-wrap: anywhere;
   pointer-events: none; visibility: hidden; opacity: 0; transition: opacity var(--ds-t-hover);
 }
 .ds-tip.show { visibility: visible; opacity: 1; }
+/* Switch. <span class="ds-switch" role="switch" aria-checked="true"><i></i></span> */
+.ds-switch {
+  position: relative; flex: none; width: 46px; height: 26px; padding: 0; border-radius: var(--ds-r-pill); cursor: pointer;
+  border: 1px solid var(--ds-line-3); background: var(--ds-bg-2);
+  transition: background var(--ds-t-hover), border-color var(--ds-t-hover);
+}
+.ds-switch i {
+  position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: var(--ds-r-pill); background: var(--ds-text-4);
+  transition: transform var(--ds-t-hover) var(--ds-ease), width var(--ds-t-tap) var(--ds-ease), background var(--ds-t-hover);
+}
+.ds-switch[aria-checked="true"] { border-color: var(--ds-accent-line); background: var(--ds-accent-sel); }
+.ds-switch[aria-checked="true"] i { transform: translateX(20px); background: var(--ds-accent); }
+.ds-switch:active i { width: 24px; }                                   /* the thumb squishes under the finger */
+.ds-switch[aria-checked="true"]:active i { transform: translateX(14px); }
+
+/* Segment, 2 to 4 options. <div class="ds-seg" role="group" style="--n:3"><i></i><button aria-pressed="true">..</button>..</div> */
+.ds-seg {
+  position: relative; flex: none; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  padding: 2px; border-radius: var(--ds-r-pill); background: var(--ds-bg-2); border: 1px solid var(--ds-line-3);
+}
+.ds-seg > i {
+  position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--n, 3)); border-radius: var(--ds-r-pill);
+  background: var(--ds-accent-sel); border: 1px solid var(--ds-accent-line); pointer-events: none;
+  transition: transform var(--ds-t-enter) var(--ds-ease);
+}
+.ds-seg button {
+  position: relative; min-width: 38px; height: 24px; padding: 0 10px; border: 0; border-radius: var(--ds-r-pill); background: transparent;
+  color: var(--ds-text-4); font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: color var(--ds-t-hover);
+}
+.ds-seg button:is(:hover, [aria-pressed="true"], [aria-checked="true"]) { color: #fff; }
+.ds-seg:not(:has(> :is([aria-pressed="true"], [aria-checked="true"]))) > i { visibility: hidden; }
+.ds-seg:has(> :nth-child(3):is([aria-pressed="true"], [aria-checked="true"])) > i { transform: translateX(100%); }
+.ds-seg:has(> :nth-child(4):is([aria-pressed="true"], [aria-checked="true"])) > i { transform: translateX(200%); }
+.ds-seg:has(> :nth-child(5):is([aria-pressed="true"], [aria-checked="true"])) > i { transform: translateX(300%); }
+
+/* Slider with its value beside it. Built by DS.range, which also keeps --fill right. */
+.ds-range { -webkit-appearance: none; appearance: none; width: 130px; min-width: 0; height: 4px; margin: 0; padding: 0; border: 0; border-radius: 2px; background: linear-gradient(90deg, var(--ds-accent) var(--fill), var(--ds-line-3) var(--fill)); cursor: pointer; }
+.ds-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+.ds-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+.ds-root .ds-range:focus-visible { outline-offset: 6px; }
+.ds-range-value { flex: none; width: 48px; color: var(--ds-text-0); font-size: 12px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Color choice. <button class="ds-swatch" aria-pressed="true" aria-label="Pink" style="--swatch: #ff24af"></button> */
+.ds-swatch { flex: none; width: 24px; height: 24px; padding: 0; border: 2px solid transparent; border-radius: 50%; background: var(--swatch); cursor: pointer; }
+.ds-swatch[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 2px var(--swatch); }
+/* Command palette: a list on the left, the selected row on the right. docs/palette-settings.html shows it in use. */
+.ds-backdrop {
+  position: fixed; inset: 0; z-index: var(--ds-z-top); display: flex; align-items: flex-start; justify-content: center;
+  padding: clamp(24px, calc(100vh - 802px), 16vh) 0 24px;  /* short windows move the panel up first, then shrink its body */
+  background: rgba(0, 0, 0, .5); backdrop-filter: blur(var(--ds-blur)); -webkit-backdrop-filter: blur(var(--ds-blur));
+  opacity: 0; visibility: hidden; transition: opacity var(--ds-t-enter) var(--ds-ease), visibility 0s linear var(--ds-t-enter);
+}
+.ds-backdrop.open { opacity: 1; visibility: visible; transition: opacity var(--ds-t-enter) var(--ds-ease), visibility 0s; }
+.ds-panel {
+  display: flex; flex-direction: column; width: min(1186px, 94vw); max-height: 100%; overflow: hidden;
+  background: var(--ds-glass-panel); border: 1px solid var(--ds-line-2); border-radius: var(--ds-r-panel); box-shadow: var(--ds-shadow-panel);
+  color: var(--ds-text-1); transform: translateY(40px) scale(.95); transition: transform var(--ds-t-enter) var(--ds-ease);
+}
+.ds-backdrop.open .ds-panel { transform: none; }
+.ds-panel-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--ds-line-1); }
+.ds-panel-head > svg { flex: none; color: var(--ds-accent); }
+.ds-root .ds-panel-head input { flex: 1; min-width: 0; padding: 6px 0; border: 0; outline: 0; background: transparent; color: var(--ds-text-1); font-size: 17px; }
+.ds-panel-body { flex: 0 1 640px; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / 430px 1fr; }
+.ds-list { position: relative; overflow-y: auto; padding: 4px 0; border-right: 1px solid var(--ds-line-1); scrollbar-width: thin; }
+.ds-detail { min-width: 0; overflow-y: auto; padding: 20px 22px; }
+.ds-section {
+  display: flex; align-items: center; height: var(--ds-head-h); padding: 0 12px;
+  font-size: 11px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; color: var(--ds-text-4);
+}
+.ds-row { position: relative; display: flex; align-items: center; gap: 12px; height: var(--ds-row-h); padding: 0 12px; color: var(--ds-text-1); cursor: pointer; }
+.ds-row.sel { background: var(--ds-accent-sel); color: #fff; }
+.ds-row-ico {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--ds-r-sm); overflow: hidden;
+  background: #1d1d1d; border: 1px solid var(--ds-line-1); color: #aaa;
+}
+.ds-row-ico.thumb { width: 64px; border-radius: 5px; }
+.ds-row-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ds-row-title, .ds-row-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ds-row-title { font-size: 14px; font-weight: 600; letter-spacing: -.01em; color: #f2f2f2; }
+.ds-row-sub { font-size: 12px; line-height: 1.25; color: #8a8a8a; }
+.ds-row.sel .ds-row-title { color: #fff; }
+.ds-row.sel .ds-row-sub { color: #c4c4c4; }
+/* One highlight that slides between rows. With it in the list, the rows paint no background of their own. */
+.ds-hl { position: absolute; inset: 0 0 auto; height: var(--ds-row-h); background: var(--ds-accent-sel); pointer-events: none; transition: transform var(--ds-t-hover) var(--ds-ease); }
+.ds-list:has(> .ds-hl) .ds-row.sel { background: none; }
+/* The control of a row: a switch, a slider, a segment, swatches or a chevron. */
+.ds-row-end { flex: none; display: flex; align-items: center; gap: 10px; color: var(--ds-text-4); }
+.ds-row .ds-seg button { min-width: 0; }
+.ds-row.armed .ds-row-title { color: var(--ds-error-text); }
+/* The name of the open page, at the end of the search field. */
+.ds-panel-chip { flex: none; padding: 6px 12px; border: 1px solid var(--ds-line-3); border-radius: var(--ds-r-pill); background: var(--ds-bg-3); color: var(--ds-text-1); font-size: 12px; font-weight: 500; line-height: 14px; }
+.ds-panel-chip[hidden] { display: none; }
+
+/* ---------- Right side ---------- */
+.ds-detail-title { color: #fff; font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
+.ds-detail p { max-width: 560px; margin: 6px 0 0; color: var(--ds-text-3); font-size: 13px; line-height: 1.55; }
+.ds-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+/* Live preview: a small copy of what the setting changes, drawn with gradients. Each script fills it. */
+.ds-preview { position: relative; margin-top: 20px; overflow: hidden; border: 1px solid var(--ds-line-1); border-radius: var(--ds-r-panel); background: var(--ds-bg-0); }
+.ds-preview.stage { aspect-ratio: 16 / 9; background: var(--ds-bg-media); }
+.ds-preview.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--pv-tile, 130px), 1fr)); gap: var(--pv-gap, 8px); padding: 16px; }
+.ds-preview-tile { overflow: hidden; border-radius: var(--ds-r-lg); background: var(--ds-veil-1); }
+.ds-preview-tile.on { box-shadow: 0 0 0 2px var(--ds-accent); }
+.ds-preview-tile > i { display: block; aspect-ratio: 1; }
+.ds-preview-tile > span { display: block; padding: 8px 10px; overflow: hidden; color: var(--ds-text-1); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+/* Font sample. The font is set on the sample as --sample. */
+.ds-preview.font { padding: 22px; }
+.ds-root .ds-preview.font * { font-family: var(--sample) !important; }
+.ds-preview.font > b { display: block; color: #fff; font-size: 34px; font-weight: 700; line-height: 1.2; }
+
+/* Info, built by DS.info. */
+.ds-info-icon { display: block; margin-bottom: 12px; color: #fff; }
+.ds-detail .ds-info-version { margin-bottom: 14px; color: var(--ds-text-2); font-size: 15px; font-weight: 500; }
+.ds-info-heading { margin: 22px 0 10px; color: var(--ds-text-3); font-size: 11px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; }
+.ds-info-keys { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; align-items: center; margin: 0; color: var(--ds-text-2); font-size: 12px; }
+.ds-info-keys dt { display: flex; gap: 4px; }
+.ds-info-keys dd { margin: 0; }
+
+/* ---------- Phones: .ds-mobile on the html element ---------- */
+.ds-mobile .ds-panel-foot { display: none; }
+.ds-mobile .ds-root .ds-panel-head input { font-size: 16px; }  /* below 16px the browser zooms in on focus */
+.ds-mobile .ds-backdrop { align-items: flex-end; padding: 0; background: rgba(0, 0, 0, .55); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.ds-mobile .ds-panel { width: 100%; max-width: 560px; height: min(88dvh, 820px); border-radius: var(--ds-r-sheet) var(--ds-r-sheet) 0 0; transform: translateY(40px); }
+.ds-mobile .ds-panel-body { display: block; flex: 1; }          /* one pane at a time: list, then detail with a Back button */
+.ds-mobile .ds-list { height: 100%; border-right: 0; }
+.ds-mobile .ds-detail { display: none; height: 100%; padding: 14px 16px; }
+.ds-mobile .ds-panel.drill .ds-list { display: none; }
+.ds-mobile .ds-panel.drill .ds-detail { display: block; }
+.ds-mobile .ds-row { gap: 10px; }
+.ds-mobile .ds-row .ds-range { width: 96px; }
 `;
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -177,7 +308,7 @@ function footer(node, left, right) {
   };
   node.replaceChildren(side(left), side(right));
 }
-const TIP = { node: null, host: null, timer: 0 };
+const TIP = { node: null, text: null, host: null, timer: 0 };
 
 function hideTip() {
   clearTimeout(TIP.timer);
@@ -194,10 +325,11 @@ function showTip(host, attr) {
     TIP.node = el('div', 'ds-tip ds-root');
     TIP.node.setAttribute('popover', 'manual');
     TIP.node.setAttribute('aria-hidden', 'true'); // the control has its own label
+    TIP.text = TIP.node.appendChild(document.createTextNode(''));
   }
   const n = TIP.node;
   if (!n.isConnected) document.body.appendChild(n);
-  n.textContent = text;
+  TIP.text.data = text; // Realbooru watches the page for added nodes; new text in the same node is not one
   // The top layer keeps it above everything, also when a video is full screen.
   if (n.showPopover) { try { n.showPopover(); } catch (e) { /* older browser: the z-index has to do */ } }
   const r = host.getBoundingClientRect(), width = document.documentElement.clientWidth;
@@ -221,9 +353,41 @@ function bindTips(attr) {
   document.documentElement.addEventListener('pointerleave', hideTip);
   document.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches('[' + attr + ']:focus-visible')) aim(e.target); }, true);
   document.addEventListener('focusout', hideTip, true);
-  ['pointerdown', 'keydown', 'scroll'].forEach((t) => window.addEventListener(t, hideTip, { capture: true, passive: true }));
+  // Not 'scroll': a page that scrolls by itself under a still pointer would swallow the tooltip.
+  ['pointerdown', 'keydown', 'wheel'].forEach((t) => window.addEventListener(t, hideTip, { capture: true, passive: true }));
 }
-return { VERSION, CSS, el, footer, bindTips, hideTip };
+// A slider and its value: DS.range('Grid gap', { min: 4, max: 24, step: 2, unit: ' px' }, 8). Goes in a .ds-row-end.
+function range(label, { min, max, step = 1, unit = '' }, value) {
+  const input = el('input', 'ds-range'), both = document.createDocumentFragment();
+  input.type = 'range';
+  Object.assign(input, { min, max, step, tabIndex: -1 });
+  input.dataset.unit = unit;
+  input.setAttribute('aria-label', label);
+  both.append(input, el('span', 'ds-range-value'));
+  setRange(input, value);
+  return both;
+}
+
+// Moves a slider in place. Call it on every input event too: drawing the row again would end the drag.
+function setRange(input, value) {
+  input.value = value;
+  input.style.setProperty('--fill', ((input.value - input.min) / (input.max - input.min)) * 100 + '%');
+  if (input.nextElementSibling) input.nextElementSibling.textContent = input.value + input.dataset.unit;
+}
+// Fills the right side of the palette with the Info page of a script. `lines` are paragraphs, `shortcuts` is a list of [keys, label].
+function info(node, { icon, name, version, lines, shortcuts }) {
+  const list = el('dl', 'ds-info-keys');
+  shortcuts.forEach(([keys, label]) => {
+    const dt = el('dt');
+    keys.forEach((k) => dt.appendChild(el('kbd', 'ds-kbd', k)));
+    list.append(dt, el('dd', null, label));
+  });
+  const mark = el('span', 'ds-info-icon');
+  if (icon) mark.appendChild(icon);
+  node.replaceChildren(mark, el('div', 'ds-detail-title', name), el('p', 'ds-info-version', 'Version ' + version),
+    ...lines.map((line) => el('p', null, line)), el('div', 'ds-info-heading', 'Shortcuts'), list);
+}
+return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
 })();
   const defaults = {
     hideLeftSidebar: false,
@@ -975,41 +1139,69 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     }
     #pmv-float-search .pmv-pal-bigav img { width: 100%; height: 100%; object-fit: cover; }
     #pmv-float-search .pmv-pal-hint { margin-top: 8px; font-size: 13px; color: var(--pmv-text-3); line-height: 1.55; }
-    #pmv-float-search .pmv-pal-tog { position: relative; flex: none; width: 46px; height: 26px; box-sizing: border-box; padding: 0; border-radius: 999px; border: 1px solid var(--pmv-line-3); background: var(--pmv-bg-2); cursor: pointer; transition: background var(--pmv-t-hover), border-color var(--pmv-t-hover); }
-    #pmv-float-search .pmv-pal-tog i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 999px; background: var(--pmv-text-4); transition: transform var(--pmv-t-hover) var(--pmv-ease), width var(--pmv-t-tap) var(--pmv-ease), background var(--pmv-t-hover); }
-    #pmv-float-search .pmv-pal-tog[aria-checked="true"] { border-color: var(--pmv-accent-line); background: var(--pmv-accent-sel); }
-    #pmv-float-search .pmv-pal-tog[aria-checked="true"] i { transform: translateX(20px); background: var(--pmv-accent); }
-    #pmv-float-search .pmv-pal-tog:active i { width: 24px; }
-    #pmv-float-search .pmv-pal-tog[aria-checked="true"]:active i { transform: translateX(14px); }
-    #pmv-float-search .pmv-pal-seg { position: relative; flex: none; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: 999px; background: var(--pmv-bg-2); border: 1px solid var(--pmv-line-3); }
-    #pmv-float-search .pmv-pal-seg i { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--n)); box-sizing: border-box; border-radius: 999px; background: var(--pmv-accent-sel); border: 1px solid var(--pmv-accent-line); pointer-events: none; transform: translateX(calc(var(--i) * 100%)); transition: transform var(--pmv-t-enter) var(--pmv-ease); }
-    #pmv-float-search .pmv-pal-seg button { position: relative; min-width: 38px; height: 24px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--pmv-text-4); font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: color var(--pmv-t-hover); }
-    #pmv-float-search .pmv-pal-seg button:hover, #pmv-float-search .pmv-pal-seg button.on { color: #fff; }
-    #pmv-float-search .pmv-pal-rng { display: flex; align-items: center; gap: 12px; }
-    #pmv-float-search .pmv-pal-range {
-      -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 4px; border-radius: 2px; margin: 0; outline: none; cursor: pointer; background: var(--pmv-veil-3);
-    }
-    #pmv-float-search .pmv-pal-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 0; }
-    #pmv-float-search .pmv-pal-range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 0; }
-    #pmv-float-search .pmv-pal-rval { width: 72px; text-align: right; font-size: 13px; color: #fff; font-weight: 600; flex: none; font-variant-numeric: tabular-nums; }
-    #pmv-float-search .pmv-pal-control { margin-top: 18px; }
-    #pmv-float-search .pmv-pal-txtc { display: flex; gap: 8px; align-items: center; }
-    #pmv-float-search .pmv-pal-txtc .pmv-pal-edit-input { flex: 1; min-width: 0; margin-top: 0; }
+    /* Settings: the control sits in the row (.ds-row-end), and the pane shows the effect */
+    #pmv-float-search .pmv-pal-row .ds-seg button { min-width: 0; }
+    #pmv-float-search .ds-range-value { width: 56px; }
+    #pmv-float-search .pmv-pal-swatches { flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; max-width: 194px; }
+    #pmv-float-search input.ds-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+    #pmv-float-search input.ds-swatch::-webkit-color-swatch { border: 1px solid var(--ds-line-3); border-radius: 50%; }
+    #pmv-float-search input.ds-swatch::-moz-color-swatch { border: 1px solid var(--ds-line-3); border-radius: 50%; }
+    #pmv-float-search .pmv-pal-key { width: 140px; height: 28px; padding: 0 10px; border: 1px solid var(--ds-line-glass-strong); border-radius: 999px; background: var(--ds-bg-input); color: #fff; font-size: 12px; outline: none; transition: border-color var(--ds-t-hover); }
+    #pmv-float-search .pmv-pal-key:focus { border-color: var(--ds-accent); }
+    #pmv-float-search .pmv-pal-stat .pmv-pal-health { font-size: 15px; }
+
+    /* Previews: a small screen, 1600 units wide. --u is one pixel of the real page. */
+    #pmv-float-search .ds-preview.stage { container-type: inline-size; }
+    #pmv-float-search .ds-preview.font, #pmv-float-search .ds-preview.font * { font-family: var(--sample) !important; }
+    #pmv-float-search .ds-preview.tiles.fixed { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+    .pmv-pv { --u: calc(100cqw / 1600); position: absolute; inset: 0; overflow: hidden; background: var(--ds-bg-0); }
+    .pmv-pv * { box-sizing: border-box; }
+    .pmv-pv i { display: block; border-radius: calc(12 * var(--u)); background: var(--ds-veil-3); }
+    .pmv-pv .video { background: linear-gradient(135deg, #a78bfa, #312e81); }
+    .pmv-pv .head { position: absolute; inset: 0 0 auto; height: calc(64 * var(--u)); padding: 0 calc(24 * var(--u)); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--ds-line-1); background: var(--ds-bg-1); }
+    .pmv-pv .head i { width: calc(130 * var(--u)); height: calc(20 * var(--u)); }
+    .pmv-pv .head i:first-child { background: var(--ds-accent); }
+    .pmv-pv .cols { position: absolute; inset: 0; display: flex; gap: calc(24 * var(--u)); }
+    .pmv-pv .side { flex: none; width: calc(220 * var(--u)); padding: calc(24 * var(--u)); border-right: 1px solid var(--ds-line-1); }
+    .pmv-pv .side i { height: calc(20 * var(--u)); margin-bottom: calc(24 * var(--u)); }
+    .pmv-pv .main { flex: 1; min-width: 0; padding-top: calc(24 * var(--u)); }
+    .pmv-pv .main .video { aspect-ratio: 16 / 9; margin-bottom: calc(24 * var(--u)); }
+    .pmv-pv .main .line { width: 60%; height: calc(28 * var(--u)); }
+    .pmv-pv .recs { flex: none; width: calc(400 * var(--u)); padding: calc(24 * var(--u)) calc(24 * var(--u)) 0 0; }
+    .pmv-pv .recs i { height: calc(110 * var(--u)); margin-bottom: calc(16 * var(--u)); }
+    .pmv-pv .clock, .pmv-pv .msg, .pmv-pv .pill { position: absolute; border: 1px solid var(--ds-line-glass-strong); border-radius: 999px; background: rgba(15, 15, 15, .85); color: #fff; font-size: calc(22 * var(--u)); line-height: 1; padding: calc(16 * var(--u)) calc(28 * var(--u)); white-space: nowrap; }
+    .pmv-pv .clock { top: calc(18 * var(--u)); left: 50%; transform: translateX(-50%); }
+    .pmv-pv .msg { left: 50%; transform: translateX(-50%); }
+    .pmv-pv .pill { left: calc(16 * var(--u)); }
+    .pmv-pv.goon { background: #000; }
+    .pmv-pv.goon > .video { aspect-ratio: 16 / 9; margin: calc(12 * var(--u)) auto 0; }
+    .pmv-pv .bar { position: absolute; right: calc(24 * var(--u)); bottom: calc(24 * var(--u)); display: flex; gap: calc(8 * var(--u)); padding: calc(8 * var(--u)); border: 1px solid var(--ds-line-glass); border-radius: 999px; background: rgba(14, 14, 17, .8); transform-origin: bottom right; }
+    .pmv-pv .bar.fades { opacity: .4; }
+    .pmv-pv .bar i { width: calc(40 * var(--u)); height: calc(40 * var(--u)); border-radius: 50%; }
+    .pmv-pv .queue { position: absolute; right: calc(24 * var(--u)); padding: calc(16 * var(--u)); border: 1px solid var(--ds-line-glass-strong); border-radius: calc(14 * var(--u)); background: rgba(14, 14, 17, .9); }
+    .pmv-pv .queue i { height: calc(44 * var(--u)); margin-top: calc(10 * var(--u)); }
+    .pmv-pv .queue i:first-of-type { background: var(--ds-accent-sel); }
+    .pmv-pv .queue div { display: flex; gap: calc(10 * var(--u)); }
+    .pmv-pv .queue div i { flex: 1; height: calc(28 * var(--u)); margin: 0; background: var(--ds-veil-3); }
+    .pmv-pv .lit { position: absolute; inset: 22% 26%; }
+    .pmv-pv .lit .video { position: absolute; inset: 0; }
+    .pmv-pv .glow { position: absolute; -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, transparent 38%, #000 68%); mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, transparent 38%, #000 68%); }
+    .pmv-pv .glow i { width: 100%; height: 100%; background: linear-gradient(135deg, #a78bfa, #312e81); }
+    .pmv-pv .blurred { position: absolute; inset: 0; background: rgba(0, 0, 0, .5); }
+    .pmv-pv .panel { position: absolute; inset: 14% 20% 20%; border: 1px solid var(--ds-line-2); border-radius: calc(14 * var(--u)); background: var(--ds-glass-panel); }
+    .pmv-pv .card { position: absolute; inset: 14% 24%; display: flex; gap: calc(28 * var(--u)); padding: calc(28 * var(--u)); border: 1px solid var(--ds-line-glass-strong); border-radius: calc(20 * var(--u)); background: rgba(15, 15, 18, .92); }
+    .pmv-pv .card .photo { position: relative; flex: none; height: 100%; aspect-ratio: 3 / 4; background: linear-gradient(135deg, #f472b6, #831843); }
+    .pmv-pv .card .flag { position: absolute; top: calc(16 * var(--u)); left: calc(16 * var(--u)); width: calc(48 * var(--u)); height: calc(32 * var(--u)); border-radius: calc(5 * var(--u)); background: linear-gradient(#fff 50%, #dc2626 50%); }
+    .pmv-pv .card div { flex: 1; }
+    .pmv-pv .card div i { height: calc(24 * var(--u)); margin-bottom: calc(20 * var(--u)); }
+    .pmv-pv .card div i:first-child { height: calc(44 * var(--u)); background: var(--ds-text-1); }
     #pmv-float-search .pmv-pal-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: filter var(--pmv-t-hover), border-color var(--pmv-t-hover), color var(--pmv-t-hover), transform var(--pmv-t-tap) var(--pmv-ease); background: var(--pmv-accent); color: var(--pmv-on-accent); border: 1px solid transparent; }
     #pmv-float-search .pmv-pal-btn:hover { filter: brightness(1.1); }
     #pmv-float-search .pmv-pal-btn:active { transform: scale(.97); }
-    #pmv-float-search .pmv-pal-select { flex: none; max-width: 200px; height: 34px; background: var(--pmv-bg-input); color: var(--pmv-text-1); border: 1px solid var(--pmv-line-glass-strong); border-radius: 12px; padding: 0 10px; font-size: 13px; outline: none; }
-    #pmv-float-search .pmv-pal-select:focus { border-color: var(--pmv-accent); }
-    #pmv-float-search .pmv-pal-edit-input { margin-top: 14px; width: 100%; box-sizing: border-box; height: 34px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--pmv-line-glass-strong); background: var(--pmv-bg-input); color: #fff; font-size: 13px; outline: none; transition: border-color var(--pmv-t-hover); }
-    #pmv-float-search .pmv-pal-edit-input:focus { border-color: var(--pmv-accent); }
-    #pmv-float-search .pmv-pal-presets { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-    #pmv-float-search .pmv-pal-swatch { width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
-    #pmv-float-search .pmv-pal-swatch.on { border-color: #fff; box-shadow: 0 0 0 2px var(--pmv-accent); }
     #pmv-float-search .pmv-pal-btn-ghost { background: var(--pmv-bg-2); color: #ccc; border: 1px solid var(--pmv-line-3); }
     #pmv-float-search .pmv-pal-btn-ghost:hover { filter: none; border-color: var(--pmv-accent); color: #fff; }
     #pmv-float-search .pmv-pal-detail > .pmv-pal-btn { margin-top: 16px; }
     #pmv-float-search .pmv-pal-lbl { margin-top: 16px; }
-    #pmv-float-search .pmv-pal-acts-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     /* Achievements: unlocked is an "on" state, so it uses the accent */
     #pmv-float-search .pmv-pal-ach {
       height: auto; box-sizing: border-box; align-items: flex-start; gap: 12px; padding: 12px 14px; margin: 6px 8px;
@@ -1823,7 +2015,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
   }
 
   /** Display formatting for slider values, keyed by setting. */
-  const METRO_SOUNDS = [['click', 'Click'], ['wood', 'Woodblock'], ['hat', 'Hi-hat'], ['beep', 'Beep']];
+  const METRO_SOUNDS = [['click', 'Click'], ['wood', 'Wood'], ['hat', 'Hi-hat'], ['beep', 'Beep']];
 
   const FORMAT = {
     gridColumns: v => (v === 0 ? 'Auto' : String(v)),
@@ -1921,6 +2113,8 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     if (/^metro/i.test(key)) return METRO_ICON;
     if (/^ambient/i.test(key)) return TOAST_ICONS.sparkles;
     if (/^accent|preset/i.test(key)) return TOAST_ICONS.palette;
+    if (/^goon/i.test(key)) return TOAST_ICONS.goonMode;
+    if (/^pl[A-Z]/.test(key)) return TOAST_ICONS.plHidden;
     if (/^font/i.test(key)) return TOAST_ICONS.type;
     return TOAST_ICONS.sliders;
   }
@@ -5293,7 +5487,8 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     musicView: null, // { artist, song } when filtering by a track
     musicPopular: null, // cached GET /tags/popular?type=music
     musicPopularLoading: false,
-    settingsView: null, // section id when a settings section is open in the > mode
+    view: null, // open page of the > mode: settings | font | ach
+    dragging: false, // a slider is held, so the rows must not be drawn again
     historyView: false, // full watched-history list
     historyFilter: 'all', // all | today | resume
     historyModel: null, // performer name or null
@@ -5435,6 +5630,8 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
   const PAL_ICONS = {
     x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
     left: '<path d="m15 18-6-6 6-6"/>',
     right: '<path d="m9 18 6-6-6-6"/>',
     cmd: '<path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/>',
@@ -5483,10 +5680,11 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     if (was !== now) requestAnimationFrame(() => requestAnimationFrame(() => { palDrawn[key] = now; paint(now); }));
   }
 
-  /** On/off switch. id keeps the list and the detail pane apart. */
+  /** On/off switch. */
   function palSwitch(id, label, on, onClick) {
-    const b = palEl('button', 'pmv-pal-tog');
+    const b = palEl('button', 'ds-switch');
     b.type = 'button';
+    b.tabIndex = -1;
     b.setAttribute('role', 'switch');
     b.setAttribute('aria-label', label);
     b.appendChild(palEl('i'));
@@ -5497,7 +5695,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
 
   /** Segmented control for 2 to 4 options: [[value, label], ...]. */
   function palSegment(id, label, options, current, onPick) {
-    const g = palEl('div', 'pmv-pal-seg');
+    const g = palEl('div', 'ds-seg');
     g.setAttribute('role', 'group');
     g.setAttribute('aria-label', label);
     g.style.setProperty('--n', String(options.length));
@@ -5510,10 +5708,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       return b;
     });
     const idx = Math.max(0, options.findIndex(([v]) => v === current));
-    palMoveFrom(id, idx, i => {
-      g.style.setProperty('--i', String(i));
-      btns.forEach((b, n) => { b.classList.toggle('on', n === i); b.setAttribute('aria-pressed', String(n === i)); });
-    });
+    palMoveFrom(id, idx, i => btns.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i))));
     return g;
   }
 
@@ -5558,77 +5753,34 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
   }
 
 
-  // Command groups for the ">" mode. Setting toggles show On/Off and read the same
-  // settings object the panel writes to, so both places stay in sync.
   function palIsOpen() {
     const b = document.getElementById('pmv-float-search-backdrop');
     return !!(b && b.classList.contains('open'));
   }
 
-  function palCommandGroups(q) {
-    const tog = (label, hint, icon, key, run) => ({
-      t: 'cmd', label, hint, icon, tog: true,
-      run: run || toggle(key),
-      on: () => !!settings[key],
-    });
-    const act = (label, hint, icon, run) => ({ t: 'cmd', label, hint, icon, run });
+  function palCommands() {
+    const unlocked = ACHIEVEMENTS.filter(x => isUnlocked(x.id)).length;
     const xrayIcon = '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="3"/><path d="M7 21v-1a5 5 0 0 1 10 0v1"/>';
-    const nav = PAL_NAV.map(([label, path, inner]) => ({
-      t: 'cmd', label, hint: path, icon: inner,
-      run: () => window.open('https://pmvhaven.com' + path, '_blank', 'noopener'),
-    }));
-    const groups = [
-      { label: 'Navigate', rows: nav },
-      { label: 'Layout', rows: [
-        tog('Left sidebar', 'S', TOAST_ICONS.hideLeftSidebar, 'hideLeftSidebar', () => palHotkey('s')),
-        tog('Recommendations', 'R', TOAST_ICONS.hideRightColumn, 'hideRightColumn', () => palHotkey('r')),
-        tog('Header', 'H', TOAST_ICONS.hideHeader, 'hideHeader', () => palHotkey('h')),
-        tog('Ambient glow', 'A', TOAST_ICONS.sparkles, 'ambientMode', () => palHotkey('a')),
-        tog('Theater mode', 'T', TOAST_ICONS.theaterMode, 'theaterMode', () => palHotkey('t')),
-        tog('Reduced motion', 'Look', TOAST_ICONS.sliders, 'reducedMotion'),
-        tog('Per-page profiles', 'Layout', TOAST_ICONS.sliders, 'perPageProfiles'),
-      ]},
-      { label: 'Goon', rows: [
-        tog('Goon mode', 'G', TOAST_ICONS.goonMode, 'goonMode', () => palHotkey('g')),
-        tog('Action-bar auto-hide', 'Goon', TOAST_ICONS.goonMode, 'goonAutoHide'),
-      ]},
-      { label: 'X-Ray', rows: [
-        act('Open X-Ray spotlight', 'X', xrayIcon, () => palHotkey('x')),
-        tog('X-Ray on pause', 'X-Ray', xrayIcon, 'xrayEnabled'),
-        tog('X-Ray auto-spotlight', 'X-Ray', xrayIcon, 'xrayAutoSpotlight'),
-        tog('Watched history', 'X-Ray', xrayIcon, 'xrayHistory'),
-      ]},
-      { label: 'Favorites', rows: [
-        tog('Favorite cue', 'Favorites', TOAST_ICONS.heart, 'favCue'),
-        tog('Favorites first', 'Favorites', TOAST_ICONS.heart, 'favFirst'),
-      ]},
-      { label: 'Playback', rows: [
-        tog('Auto Picture-in-Picture', 'P', TOAST_ICONS.autoPip, 'autoPip'),
-        tog('Playlist queue', 'Q', TOAST_ICONS.plHidden, 'plHidden', () => palHotkey('q')),
-      ]},
-      { label: 'Tools', rows: [
-        tog('Session timer', 'C', TOAST_ICONS.clock, 'showSessionTimer', () => palHotkey('c')),
-        act('Reset session timer', 'Session', TOAST_ICONS.clock, () => { resetSessionGoalProgress(); showToast('Session timer reset', 'clock'); }),
-        act('Toggle metronome', 'M', TOAST_ICONS.metro, () => palHotkey('m')),
-        act('Tap tempo (BPM)', 'B', TOAST_ICONS.metroBpm, () => palHotkey('b')),
-        act('Keyboard shortcuts', '?', TOAST_ICONS.info, () => palHotkey('?')),
-      ]},
+    return [
+      { t: 'view', id: 'settings', label: 'Settings', sub: 'Appearance, layout, player, X-Ray', desc: 'Every setting, by section. You can also type its name from here.', words: 'preferences options', icon: TOAST_ICONS.sliders },
+      { t: 'view', id: 'ach', label: 'Achievements', sub: unlocked + ' of ' + ACHIEVEMENTS.length + ' unlocked', words: 'trophy', icon: TROPHY_ICON },
+      { t: 'cmd', label: 'Open X-Ray spotlight', desc: 'Shows who is in the video. Same as pressing X.', words: 'performers', icon: xrayIcon, run: () => palHotkey('x') },
+      { t: 'cmd', label: 'Keyboard shortcuts', desc: 'Shows every hotkey on the page. Same as pressing ?.', words: 'keys help', icon: TOAST_ICONS.info, run: () => palHotkey('?') },
     ];
-    if (!q) return groups;
-    return groups
-      .map(g => ({ label: g.label, rows: g.rows.filter(c => c.label.toLowerCase().includes(q)) }))
-      .filter(g => g.rows.length);
   }
 
+  function palLinks() {
+    return PAL_NAV.map(([label, path, icon]) => ({
+      t: 'cmd', label, sub: 'pmvhaven.com' + path, desc: 'Opens in a new tab.', icon,
+      run: () => window.open('https://pmvhaven.com' + path, '_blank', 'noopener'),
+    }));
+  }
   // ---- Settings in the palette ----------------------------------------------
   // Sections are data. Values are read from `settings` and written through save(),
-  // the single write path shared by every setting.
+  // the single write path shared by every setting. Each item has one control, drawn in its row.
   function palRangeOf(key) {
-    for (const list of Object.values(SLIDERS)) {
-      const e = list.find(x => x[0] === key);
-      if (e) return { min: e[2], max: e[3], step: e[4] };
-    }
-    return { min: 0, max: 100, step: 1 };
+    const e = Object.values(SLIDERS).flat().find(x => x[0] === key);
+    return { min: e[2], max: e[3], step: e[4] };
   }
 
   /** Empties a stored map. Returns the function that puts it back. */
@@ -5642,167 +5794,279 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     };
   }
 
+  /** `more` can hold: sub (second line of the row), words (extra search words) and preview (a name in PAL_PREVIEWS). */
   function palSettingSections() {
-    const B = (k, label, desc) => ({ t: 'bool', k, label, desc });
-    const R = (k, label, desc, u = '') => ({ t: 'range', k, label, desc, u, ...palRangeOf(k) });
-    const E = (k, label, desc, options) => ({ t: 'enum', k, label, desc, options });
-    const C = (k, label, desc) => ({ t: 'color', k, label, desc });
-    const T = (k, label, desc) => ({ t: 'text', k, label, desc });
-    const A = (label, desc, run) => ({ t: 'act', label, desc, run });
-    const goonButtons = BTN_LABELS.map(([k, label]) => B(k, label + ' button', 'Shows the ' + label + ' button on the action bar.'));
+    const B = (k, label, desc, more) => ({ t: 'bool', k, label, desc, ...more });
+    const R = (k, label, desc, u = '', more) => ({ t: 'range', k, label, desc, u, ...palRangeOf(k), ...more });
+    const E = (k, label, desc, options, more) => ({ t: 'enum', k, label, desc, options, ...more });
+    const T = (k, label, desc, more) => ({ t: 'text', icon: TOAST_ICONS.key, k, label, desc, ...more });
+    const A = (label, desc, icon, run, more) => ({ t: 'act', label, desc, icon, run, ...more });
+    const I = TOAST_ICONS;
+    const page = { preview: 'page' }, goon = { preview: 'goon' }, glow = { preview: 'glow' }, xray = { preview: 'xray' };
     return [
-      { id: 'layout', title: 'Layout', items: [
-        B('hideLeftSidebar', 'Hide left sidebar', 'Hides the site menu on the left.'),
-        B('hideRightColumn', 'Hide recommendations', 'Hides the suggested videos column.'),
-        B('hideHeader', 'Hide header', 'Hides the top bar until the pointer touches the top edge.'),
-        R('gridColumns', 'Grid columns', 'Cards per row. 0 keeps the site\'s own layout.', 'cols'),
-        R('pageMargin', 'Side margins', 'Space on each side. Only applies when both sidebars are hidden.', 'px'),
-        R('headerTopMargin', 'Space above content', 'Gap left at the top when the header is hidden.', 'px'),
-        B('reducedMotion', 'Reduce motion', 'Turns off most animations in the panel, toasts and overlays.'),
-        B('sounds', 'Sound effects', 'Soft tones for the palette, X-Ray, favorites, Watch Later, errors and achievements.'),
-        B('perPageProfiles', 'Per-page settings', 'Videos and playlists each keep their own layout, Goon and queue settings.'),
+      { title: 'Appearance', items: [
+        { t: 'color', k: 'accentColor', label: 'Accent color', desc: 'The color of buttons, selection and links.', options: getPresets().map(hex => [hex, PRESET_NAMES[hex] || hex]), words: 'theme colour preset', preview: 'accent' },
+        { t: 'custom', k: 'accentColor', id: 'accentCustom', label: 'Custom color', desc: 'Any color you like. Save it as a preset to keep it in the row above.', words: 'accent colour hex picker', preview: 'accent' },
+        A('Save color as preset', 'Adds the current accent color to your presets.', I.palette, palSavePreset, { words: 'accent' }),
+        A('Reset accent color', 'Puts the accent color back to the original.', I.palette, () => save('accentColor', DEFAULT_ACCENT), { words: 'default' }),
+        { t: 'page', k: 'fontFamily', label: 'Site font', sub: palFontName(settings.fontFamily), desc: 'The typeface of the site and the enhancer.', view: 'font', words: 'typeface typography ' + FONT_OPTIONS.map(f => f[1]).join(' '), preview: 'font' },
+        R('searchBgBlur', 'Palette backdrop blur', 'How much the page behind the palette blurs.', 'px', { words: 'search background', preview: 'blur' }),
+        B('reducedMotion', 'Reduce motion', 'Turns off most animations in the panel, toasts and overlays.', { words: 'reduced animation' }),
+        B('sounds', 'Sound effects', 'Soft tones for the palette, X-Ray, favorites, Watch Later, errors and achievements.', { words: 'audio mute' }),
       ]},
-      { id: 'player', title: 'Player', items: [
-        B('theaterMode', 'Theater mode', 'Widens the player and hides everything around it.'),
-        B('goonMode', 'Goon mode', 'Full-screen player with the action bar. Works on video, playlist and random pages.'),
-        B('autoPip', 'Picture-in-picture on tab switch', 'Switch tabs during playback and the video floats in a small window.'),
+      { title: 'Layout', items: [
+        B('hideLeftSidebar', 'Hide left sidebar', 'Hides the site menu on the left.', page),
+        B('hideRightColumn', 'Hide recommendations', 'Hides the suggested videos column.', { ...page, words: 'right column sidebar' }),
+        B('hideHeader', 'Hide header', 'Hides the top bar until the pointer touches the top edge.', page),
+        R('headerTopMargin', 'Top space', 'The gap left at the top when the header is hidden.', 'px', { ...page, sub: 'With no header', words: 'margin above content' }),
+        R('pageMargin', 'Side margins', 'Space on each side. Only applies when both sidebars are hidden.', 'px', { ...page, sub: 'With no sidebars', words: 'page' }),
+        R('gridColumns', 'Grid columns', 'Video cards per row. Auto keeps the site\'s own layout.', '', { sub: 'Cards per row', preview: 'grid' }),
+        B('perPageProfiles', 'Per-page settings', 'Videos and playlists each keep their own layout, Goon and queue settings.', { words: 'profiles' }),
+      ]},
+      { title: 'Player', items: [
+        B('theaterMode', 'Theater mode', 'Widens the player and hides everything around it.', page),
+        B('goonMode', 'Goon mode', 'Full-screen player with the action bar. Works on video, playlist and random pages.', goon),
+        R('goonVideoSize', 'Video size', 'How much of the screen the player fills in Goon mode.', '%', { ...goon, sub: 'In Goon mode' }),
+        B('autoPip', 'Picture-in-picture on tab switch', 'Switch tabs during playback and the video floats in a small window.', { words: 'auto pip' }),
         B('shakePreview', 'Shake to preview', 'Wiggle the pointer on a video card to play it in a small window. Move sideways to scrub, press W for Watch Later, hold the mouse button to open the page at the same second.'),
         E('shakeSensitivity', 'Shake sensitivity', 'How little wiggle opens the preview.', [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']]),
-        R('goonVideoSize', 'Video size', 'How much of the screen the player fills in Goon mode.', '%'),
       ]},
-      { id: 'goonbar', title: 'Goon action bar', items: [
-        B('goonAutoHide', 'Auto-hide action bar', 'Hides the action bar after a few idle seconds. Move the mouse to bring it back.'),
-        R('goonAutoHideDelay', 'Hide after', 'Idle seconds before the action bar hides.', 's'),
-        R('goonActionsScale', 'Button size', 'Size of the action buttons.', '×'),
-        R('toastGoonOffset', 'Message height', 'How far status messages sit above the action bar.', 'px'),
-        ...goonButtons,
+      { title: 'Goon action bar', items: [
+        B('goonAutoHide', 'Auto-hide action bar', 'Hides the action bar after a few idle seconds. Move the mouse to bring it back.', goon),
+        R('goonAutoHideDelay', 'Hide after', 'Idle seconds before the action bar hides.', 's', { sub: 'Idle time' }),
+        R('goonActionsScale', 'Button size', 'Size of the action buttons.', '×', { ...goon, words: 'scale' }),
+        R('toastGoonOffset', 'Message height', 'How far status messages sit above the bottom edge in Goon mode.', 'px', { ...goon, words: 'toast' }),
+        ...BTN_LABELS.map(([k, label]) => B(k, label + ' button', 'Shows the ' + label + ' button on the action bar.', goon)),
       ]},
-      { id: 'look', title: 'Look & ambient', items: [
-        C('accentColor', 'Accent color', 'Pick a color, or type a hex value. Default restores the original.'),
-        A('Save this color as a preset', 'Adds the current accent color to your presets.', palSavePreset),
-        A('Reset to default', 'Puts the accent color back to the original.', () => save('accentColor', DEFAULT_ACCENT)),
-        E('fontFamily', 'Site font', 'Typeface for the enhancer\'s interface.', FONT_OPTIONS),
-        B('ambientMode', 'Ambient lighting', 'Tints the page with colors from the video.'),
-        R('ambientSpread', 'Glow spread', 'How far the glow reaches.', 'px'),
-        R('ambientBlur', 'Glow blur', 'How soft the glow is.', 'px'),
-        R('ambientBrightness', 'Glow brightness', 'How strong the glow is.', ''),
-        R('ambientSaturate', 'Glow saturation', 'How vivid the glow is.', ''),
-        R('ambientScale', 'Glow scale', 'How big the glow layer is.', ''),
-        R('searchBgBlur', 'Search backdrop blur', 'How much the page behind search blurs.', 'px'),
+      { title: 'Ambient lighting', items: [
+        B('ambientMode', 'Ambient lighting', 'Tints the page with colors from the video.', { ...glow, words: 'glow' }),
+        R('ambientSpread', 'Glow spread', 'How far the glow reaches.', '%', glow),
+        R('ambientBlur', 'Glow blur', 'How soft the glow is.', 'px', glow),
+        R('ambientBrightness', 'Glow brightness', 'How strong the glow is.', '', glow),
+        R('ambientSaturate', 'Glow saturation', 'How vivid the glow is.', '', glow),
+        R('ambientScale', 'Glow scale', 'How big the glow layer is.', '', glow),
       ]},
-      { id: 'playlist', title: 'Playlist', items: [
-        R('plWidth', 'Width', 'Playlist width, collapsed and expanded.', 'px'),
-        R('plGoonOffset', 'Offset', 'How far the playlist sits above the action bar.', 'px'),
-        B('plShowControls', 'Shuffle, loop and auto buttons', 'Shows the playback buttons above the queue.'),
+      { title: 'Playlist', items: [
+        B('plHidden', 'Hide queue', 'Hides the queue on playlist pages.', { words: 'playlist panel' }),
+        R('plWidth', 'Queue width', 'Width of the queue, collapsed and expanded.', 'px', { ...goon, words: 'playlist panel' }),
+        R('plGoonOffset', 'Queue height', 'How far the queue sits above the bottom edge in Goon mode.', 'px', { ...goon, sub: 'In Goon mode', words: 'playlist panel offset' }),
+        B('plShowControls', 'Shuffle, loop and auto buttons', 'Shows the playback buttons above the queue.', goon),
       ]},
-      { id: 'metro', title: 'Metronome & session', items: [
+      { title: 'Metronome & session', items: [
+        A('Start or stop metronome', 'Same as pressing M.', I.metro, () => palHotkey('m'), { words: 'toggle' }),
+        A('Tap tempo', 'Press Enter on each beat, or B outside the palette.', I.metro, () => palHotkey('b'), { words: 'bpm' }),
         R('metroBpm', 'Tempo', 'Beats per minute.', 'BPM'),
         R('metroVolume', 'Click volume', 'How loud the click is.', '%'),
-        E('metroSound', 'Click sound', 'The sound on each beat.', METRO_SOUNDS),
-        B('metroPulse', 'Edge flash on each beat', 'A soft accent flash around the player.'),
+        E('metroSound', 'Click sound', 'The sound on each beat.', METRO_SOUNDS, { words: 'woodblock' }),
+        B('metroPulse', 'Edge flash on each beat', 'A soft accent flash around the player.', { words: 'pulse' }),
         B('metroAmbientPulse', 'Glow pulse', 'Brightens the ambient glow on each beat. Needs ambient lighting on.'),
-        A('Start or stop metronome', 'Same as pressing M.', () => palHotkey('m')),
-        A('Tap tempo', 'Same as pressing B.', () => palHotkey('b')),
-        B('showSessionTimer', 'Session timer', 'A small clock at the top of the page. Press C to show or hide it. Click it to pause.'),
-        R('sessionGoalMin', 'Session goal', 'Minutes to aim for. Set to 0 to turn it off. A toast and a coin mark when you reach it.', 'min'),
-        A('Reset session timer', 'Starts the goal over from zero.', () => { resetSessionGoalProgress(); showToast('Session timer reset', 'clock'); }),
+        B('showSessionTimer', 'Session timer', 'A small clock at the top of the page. Press C to show or hide it. Click it to pause.', { ...page, icon: I.clock, words: 'clock' }),
+        R('sessionGoalMin', 'Session goal', 'Minutes to aim for. A toast and a coin mark when you reach it.', 'min'),
+        A('Reset session timer', 'Starts the goal over from zero.', I.clock, () => { resetSessionGoalProgress(); showToast('Session timer reset', 'clock'); }),
       ]},
-      { id: 'favorites', title: 'Favorites', items: [
+      { title: 'Favorites', items: [
         B('favCue', 'Favorite cue', 'A card slides in when one of your favorites is in the video, before you pause.'),
         B('favSound', 'Heartbeat sound', 'A soft lub-dub that matches the cue\'s heartbeat.'),
         B('favFirst', 'Favorites first', 'Puts favorites at the front of the performer row.'),
         B('favOnly', 'Only open for favorites', 'The spotlight opens on pause only when a favorite is in the video.'),
         B('favBirthdays', 'Birthday chips', 'Shows a chip on a favorite with a birthday in the next 7 days.'),
       ]},
-      { id: 'xray', title: 'X-Ray', items: [
-        B('xrayEnabled', 'Show performers on pause', 'Shows performer photos and names when a video pauses.'),
-        B('xrayAutoSpotlight', 'Open the card straight away', 'Skips the pill and opens the performer card as soon as the video pauses.'),
-        B('xrayShowFlags', 'Nationality flags', 'Shows the performer\'s flag on the photo.'),
+      { title: 'X-Ray', items: [
+        B('xrayEnabled', 'Show performers on pause', 'Shows performer photos and names when a video pauses.', xray),
+        B('xrayAutoSpotlight', 'Open the card straight away', 'Skips the pill and opens the performer card as soon as the video pauses.', { ...xray, words: 'auto spotlight' }),
+        B('xrayShowFlags', 'Nationality flags', 'Shows the performer\'s flag on the photo.', { ...xray, words: 'country' }),
+        R('xrayPillBottom', 'Pill height', 'Distance of the performer pill above the bottom edge.', 'px', xray),
         B('xrayShowSeen', 'Other videos with this performer', 'Lists the other videos you watched with this performer.'),
-        B('xrayHistory', 'Remember what you watch', 'Saves which performers appear in each video you watch.'),
-        R('xrayMaxNames', 'Performers per video', 'The most names taken from one video.', ''),
-        R('xrayConcurrency', 'Lookups at once', 'How many lookups run at the same time.', ''),
-        R('xrayHitDays', 'Keep matches for', 'How long a found performer stays saved.', 'days'),
-        R('xrayMissDays', 'Keep misses for', 'How long a name with no match stays saved.', 'days'),
-        R('xrayCacheMax', 'Lookup cache size', 'Oldest lookups are dropped past this.', ''),
-        R('xrayHistoryMax', 'Watch history size', 'Oldest watched videos are dropped past this.', ''),
-        R('xrayPillBottom', 'Pill height', 'Distance of the performer pill above the bottom edge.', 'px'),
-        { t: 'info', k: 'xray:stats', label: 'Stats', desc: 'What X-Ray has saved so far.', value: () => historyEntries().length + ' videos' },
+        B('xrayHistory', 'Remember what you watch', 'Saves which performers appear in each video you watch.', { words: 'watched history' }),
+        R('xrayMaxNames', 'Names per video', 'The most performer names taken from one video.', ''),
+        R('xrayConcurrency', 'Lookups at once', 'How many lookups run at the same time.', '', { words: 'parallel' }),
+        R('xrayHitDays', 'Keep matches', 'How long a found performer stays saved.', 'days', { words: 'cache' }),
+        R('xrayMissDays', 'Keep misses', 'How long a name with no match stays saved.', 'days', { words: 'cache' }),
+        R('xrayCacheMax', 'Lookup cache size', 'Oldest lookups are dropped past this.', '', { words: 'limit' }),
+        R('xrayHistoryMax', 'History size', 'Oldest watched videos are dropped past this.', '', { words: 'limit watch' }),
+        { t: 'info', id: 'xrayStats', icon: PAL_ICONS.xray, label: 'X-Ray stats', sub: historyEntries().length + ' videos recorded', desc: 'What X-Ray has saved so far.', words: 'cache', pane: palXrayStats },
       ]},
-      { id: 'api', title: 'API keys', items: [
-        T('tpdbToken', 'ThePornDB API key', 'Bring your own key for X-Ray performer lookups.'),
-        T('pmvApiKey', 'PMVHaven API key', 'Optional. From pmvhaven.com/api-keys. Authenticates /user/* requests when a session cookie is not enough.'),
-        A('Test ThePornDB key', 'Sends a quick test request and shows the result.', palTestKey),
-        A('Test PMVHaven API key', 'Sends a quick test request and shows the result.', palTestPmvKey),
+      { title: 'API keys', items: [
+        T('tpdbToken', 'ThePornDB API key', 'Bring your own key for X-Ray performer lookups.', { words: 'token' }),
+        T('pmvApiKey', 'PMVHaven API key', 'Optional. From pmvhaven.com/api-keys. Used for your lists when the session cookie is not enough.', { words: 'token' }),
+        A('Test ThePornDB key', 'Sends a quick test request and shows the result.', I.key, palTestKey),
+        A('Test PMVHaven API key', 'Sends a quick test request and shows the result.', I.key, palTestPmvKey),
       ]},
-      { id: 'data', title: 'Data', items: [
-        A('Export lookups', 'Saves your lookups, watched history and picks to a file.', () => exportXrayData()),
-        A('Clear lookup cache', 'Forgets saved lookups. The next pause looks them up again.', () => { const undo = palWipe(XRAY_CACHE_KEY); flagSet('xrayCacheCleared', 1); evaluateAchievements(); showToast('X-Ray lookup cache cleared', 'trash', { undo }); }),
-        A('Forget picks', 'Forgets which match you chose for each name.', () => { const undo = palWipe(XRAY_PICKS_KEY); showToast('Picks forgotten', 'trash', { undo }); }),
-        A('Clear watched history', 'Forgets which videos each performer appeared in.', () => { const undo = palWipe(XRAY_APPEAR_KEY); showToast('Watched history cleared', 'trash', { undo }); }),
+      { title: 'Data', items: [
+        A('Save settings to a file', 'Downloads every setting as one JSON file.', I.download, exportSettings, { words: 'backup export' }),
+        A('Load settings from a file', 'Restores settings from a file you saved earlier.', I.upload, palPickSettingsFile, { words: 'backup import restore' }),
+        A('Export lookups', 'Saves your lookups, watched history and picks to a file.', I.download, () => exportXrayData(), { words: 'backup x-ray' }),
+        A('Clear lookup cache', 'Forgets saved lookups. The next pause looks them up again.', I.trash, () => { const undo = palWipe(XRAY_CACHE_KEY); flagSet('xrayCacheCleared', 1); evaluateAchievements(); showToast('X-Ray lookup cache cleared', 'trash', { undo }); }),
+        A('Forget picks', 'Forgets which match you chose for each name.', I.trash, () => { const undo = palWipe(XRAY_PICKS_KEY); showToast('Picks forgotten', 'trash', { undo }); }),
+        A('Clear watched history', 'Forgets which videos each performer appeared in.', I.trash, () => { const undo = palWipe(XRAY_APPEAR_KEY); showToast('Watched history cleared', 'trash', { undo }); }),
+        A('Check page health', 'Looks for page elements the site may have renamed. The player and the action bar are only checked on pages with a video.', I.info,
+          () => { runHealthCheck(); flagSet('healthRecheck', 1); evaluateAchievements(); palRender(true); }, { sub: palHealthStatus(), words: 'status again', pane: palHealthPane }),
       ]},
-      { id: 'health', title: 'Page health', items: [
-        ...HEALTH_CHECKS.map((c, i) => ({ t: 'info', k: 'health:' + i, label: c.label,
-          desc: c.scope === 'video' ? 'Needs a video on the page.' : c.scope === 'goon' ? 'Needs Goon mode on a video.' : 'Checks this part of the page.',
-          value: () => palHealthValue(c.label) })),
-        { t: 'info', k: 'health:status', label: 'Status', desc: 'Result of the last check.', value: palHealthStatus },
-        A('Check again', 'Looks for page elements the site may have renamed. Player and action-bar checks only run on pages with a video.', () => { runHealthCheck(); flagSet('healthRecheck', 1); evaluateAchievements(); palRender(true); }),
+      { title: 'Info', items: [
+        { t: 'info', id: 'info', icon: I.info, label: 'PMVHaven Enhancer', sub: 'Version ' + VERSION, desc: '', words: 'about shortcuts keys help backup', fullPane: palInfoPane },
       ]},
     ];
   }
 
-  /** Display text for a settings item's current value. */
-  function palSetValueText(item) {
-    if (item.t === 'info') return String(item.value());
-    const v = settings[item.k];
-    if (item.t === 'bool') return v ? 'On' : 'Off';
-    if (item.t === 'enum') { const o = item.options.find(([val]) => val === v); return o ? o[1] : String(v); }
-    if (item.t === 'color') return String(v || '');
-    if (item.t === 'text') return v ? 'Saved' : 'Not set';
+  const PRESET_NAMES = { '#f97316': 'Orange', '#ff24af': 'Pink', '#22d3ee': 'Cyan', '#a78bfa': 'Violet' };
+  const palFontName = value => (FONT_OPTIONS.find(f => f[0] === value) || [0, value])[1];
+
+  function palFontRows() {
+    return FONT_OPTIONS.map(([value, label]) => {
+      const on = settings.fontFamily === value;
+      return palSetRow({ t: 'act', id: 'font:' + value, icon: on ? 'check' : TOAST_ICONS.type, label, sub: on ? 'In use' : '', desc: '', font: value, preview: 'font', run: () => save('fontFamily', value) });
+    });
+  }
+
+  /** Text beside a slider. */
+  function palValueText(item) {
+    const v = Number(settings[item.k]);
+    if (item.k === 'gridColumns' && !v) return 'Auto';
+    if (item.k === 'sessionGoalMin' && !v) return 'Off';
+    if (item.k === 'metroVolume') return Math.round(v * 100) + '%';
+    const dec = (String(item.step).split('.')[1] || '').length;
+    return v.toFixed(dec) + (item.u && !['%', '×'].includes(item.u) ? ' ' : '') + (item.u === 'days' && v === 1 ? 'day' : item.u);
+  }
+
+  /** The left and right arrows change these. */
+  const palAdjustable = r => !!r && r.t === 'set' && ['range', 'enum', 'color'].includes(r.item.t);
+
+  function palNudge(item, dir, wraps) {
     if (item.t === 'range') {
-      if (item.k === 'gridColumns') return v === 0 ? 'Auto' : String(v);
-      if (item.k === 'sessionGoalMin') return v === 0 ? 'Off' : v + ' min';
-      if (item.k === 'metroVolume') return Math.round(Number(v) * 100) + '%';
       const dec = (String(item.step).split('.')[1] || '').length;
-      return Number(v).toFixed(dec) + (item.u ? (item.u.startsWith('%') || item.u === '×' ? '' : ' ') + item.u : '');
-    }
-    return '';
-  }
-
-  /** Step a range or enum item with ←/→. */
-  function palNudge(r, dir) {
-    const item = r.item;
-    if (item.t === 'enum') {
-      const i = item.options.findIndex(([val]) => val === settings[item.k]);
-      const n = item.options.length;
-      const next = item.options[(i + dir + n) % n][0];
-      save(item.k, next, false);
-    } else if (item.t === 'range') {
-      const dec = (String(item.step).split('.')[1] || '').length;
-      const raw = Number(settings[item.k]) + dir * item.step;
-      const v = Math.min(item.max, Math.max(item.min, Number(raw.toFixed(dec))));
+      const v = Math.min(item.max, Math.max(item.min, Number((Number(settings[item.k]) + dir * item.step).toFixed(dec))));
       if (v !== Number(settings[item.k])) save(item.k, v, false);
+      return;
     }
-    palRender(true);
+    const n = item.options.length;
+    const at = item.options.findIndex(([v]) => v === settings[item.k]) + dir;
+    const next = item.options[wraps ? (at + n) % n : Math.max(0, Math.min(n - 1, at))];
+    if (next && next[0] !== settings[item.k]) save(item.k, next[0], false);
   }
 
-  function palSetRow(item, secId) {
-    const row = { t: 'set', item, secId, label: item.label, sub: item.desc };
-    if (item.t === 'bool') row.on = () => !!settings[item.k];
-    return row;
+  const palSetRow = item => ({ t: 'set', item, label: item.label, sub: item.sub });
+
+  /** The control at the end of a row. */
+  function palControl(r, i) {
+    const item = r.item;
+    const end = palEl('span', 'ds-row-end');
+    const pick = value => { PAL.index = i; save(item.k, value); };
+    if (item.t === 'bool') {
+      end.appendChild(palSwitch(palKey(r), item.label, !!settings[item.k], () => pick(!settings[item.k])));
+    } else if (item.t === 'enum') {
+      end.appendChild(palSegment(palKey(r), item.label, item.options, settings[item.k], pick));
+    } else if (item.t === 'range') {
+      end.appendChild(DS.range(item.label, item, settings[item.k]));
+      const inp = end.firstChild;
+      inp.nextElementSibling.textContent = palValueText(item);
+      inp.addEventListener('pointerdown', () => { PAL.dragging = true; });
+      inp.addEventListener('input', () => {
+        palSaveInPlace(item, Number(inp.value));
+        DS.setRange(inp, inp.value);
+        inp.nextElementSibling.textContent = palValueText(item);
+        palSelect(i, false);
+      });
+    } else if (item.t === 'color') {
+      end.classList.add('pmv-pal-swatches');
+      item.options.forEach(([hex, name]) => {
+        const b = palEl('button', 'ds-swatch');
+        b.type = 'button';
+        b.tabIndex = -1;
+        b.dataset.tip = name;
+        b.setAttribute('aria-label', name);
+        b.setAttribute('aria-pressed', String(hex === String(settings.accentColor).toLowerCase()));
+        b.style.setProperty('--swatch', hex);
+        b.addEventListener('click', e => { e.stopPropagation(); pick(hex); });
+        end.appendChild(b);
+      });
+    } else if (item.t === 'custom') {
+      const inp = palEl('input', 'ds-swatch');
+      inp.type = 'color';
+      inp.tabIndex = -1;
+      inp.value = settings.accentColor;
+      inp.setAttribute('aria-label', item.label);
+      inp.addEventListener('click', e => { e.stopPropagation(); palSelect(i, false); });
+      inp.addEventListener('input', () => palSaveInPlace(item, inp.value));
+      inp.addEventListener('change', () => pick(inp.value));
+      end.appendChild(inp);
+    } else if (item.t === 'text') {
+      end.appendChild(palKeyField(item, i));
+    } else if (item.t === 'page' || item.t === 'info') {
+      end.appendChild(palIcon('right', 14));
+    }
+    return end;
   }
 
-  /** Rows for the ">" mode: the section list, or search across every setting. */
-  function palSettingsRootRows(q) {
-    const sections = palSettingSections();
-    if (!q) return sections.map(s => ({ t: 'sec', id: s.id, label: s.title, sub: s.items.length + ' settings' }));
-    const hits = [];
-    sections.forEach(s => s.items.forEach(item => {
-      if (item.label.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q)) hits.push(palSetRow(item, s.id));
-    }));
-    return hits.slice(0, 16);
+  /** Saves without drawing the rows again, which would end a drag, close the color picker or lose a click. */
+  function palSaveInPlace(item, value) {
+    const was = PAL.dragging;
+    PAL.dragging = true;
+    save(item.k, value, false);
+    PAL.dragging = was;
   }
 
+  /** Field for an API key. It saves on Enter and when it loses the focus. */
+  function palKeyField(item, i) {
+    const holder = document.createDocumentFragment();
+    const inp = palEl('input', 'pmv-pal-key');
+    inp.type = 'password';
+    inp.value = String(settings[item.k] || '');
+    inp.placeholder = 'Paste your key';
+    inp.autocomplete = 'off';
+    inp.spellcheck = false;
+    inp.tabIndex = -1;
+    inp.setAttribute('aria-label', item.label);
+    inp.addEventListener('click', e => { e.stopPropagation(); palSelect(i, false); });
+    inp.addEventListener('change', () => {
+      inp.value = inp.value.trim();
+      palSaveInPlace(item, inp.value);
+      showToast(inp.value ? item.label + ' saved' : item.label + ' removed', 'key'); // never the key itself
+    });
+    inp.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key !== 'Enter' && e.key !== 'Escape') return;
+      e.preventDefault();
+      if (e.key === 'Escape') inp.value = String(settings[item.k] || '');
+      PAL.input.focus();
+    });
+    const eye = icoBtn('pmv-pal-act', 'eye', 14);
+    eye.tabIndex = -1;
+    eye.dataset.tip = 'Show or hide the key';
+    eye.setAttribute('aria-label', 'Show or hide the key');
+    eye.addEventListener('click', e => { e.stopPropagation(); inp.type = inp.type === 'password' ? 'text' : 'password'; });
+    holder.append(inp, eye);
+    return holder;
+  }
+
+  // ---- Finding settings -----------------------------------------------------
+
+  /** Commands, then every setting by section, then the links. Each row shows once. */
+  function palCommandGroups() {
+    return [
+      { label: 'Commands', rows: palCommands() },
+      ...palSettingSections().map(s => ({ label: s.title, rows: s.items.map(palSetRow) })),
+      { label: 'Go to', links: true, rows: palLinks() },
+    ];
+  }
+
+  function palRowText(r, group) {
+    const item = r.item || r;
+    return [group, r.label, r.sub, item.desc, item.words, ...(item.options || []).map(o => o[1])].join(' ').toLowerCase();
+  }
+
+  /** Groups for ">": all but the links when nothing is typed, else the rows with every typed word. */
+  function palFind(q) {
+    const words = q.split(/\s+/).filter(Boolean);
+    return palCommandGroups()
+      .filter(g => words.length || !g.links)
+      .map(g => ({ label: g.label, rows: g.rows.filter(r => words.every(w => palRowText(r, g.label).includes(w))) }));
+  }
+
+  /** The best few of them for a plain search, by title first, so they do not bury the videos. */
+  function palFindTop(q) {
+    const score = r => { const t = r.label.toLowerCase(); return t === q ? 0 : t.startsWith(q) ? 1 : t.includes(q) ? 2 : 3; };
+    return palFind(q).flatMap(g => g.rows).sort((a, b) => score(a) - score(b)).slice(0, 4);
+  }
 
   /** X-Ray stats block in the palette, with a Refresh button. */
   function palXrayStats(d) {
@@ -5848,127 +6112,15 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       d.appendChild(palEl('div', 'pmv-pal-lbl', 'Most seen'));
       top.forEach(r => d.appendChild(palEl('div', 'pmv-pal-setval', r.name + '  ·  ' + r.n + '×')));
     }
-    const acts = palEl('div', 'pmv-pal-acts-row');
-    const b = palEl('button', 'pmv-pal-btn pmv-pal-btn-ghost', 'Refresh stats');
-    b.type = 'button';
-    b.addEventListener('click', e => { e.stopPropagation(); palDetail(PAL.rows[PAL.index]); });
-    acts.appendChild(b);
-    d.appendChild(acts);
   }
 
-  /** Pane of one setting: its name, what it does and, unless the row has a switch, its control. */
+  /** Pane of one setting: its name, what it does and a preview of the effect. The control is in the row. */
   function palSettingDetail(d, item) {
-    d.append(palEl('div', 'pmv-pal-title', item.label), palEl('div', 'pmv-pal-hint', item.desc));
-    if (item.k === 'xray:stats') return palXrayStats(d);
-    if (item.t === 'bool' || item.t === 'info') return;
-    const box = palEl('div', 'pmv-pal-control');
-    if (item.t === 'enum' && item.options.length <= 4) {
-      box.appendChild(palSegment('detail:' + item.k, item.label, item.options, settings[item.k], v => save(item.k, v)));
-    } else if (item.t === 'enum') {
-      const sel = palEl('select', 'pmv-pal-select');
-      sel.setAttribute('aria-label', item.label);
-      item.options.forEach(([v, l]) => {
-        const o = document.createElement('option');
-        o.value = v; o.textContent = l; o.selected = v === settings[item.k];
-        sel.appendChild(o);
-      });
-      sel.addEventListener('change', () => save(item.k, sel.value));
-      box.appendChild(sel);
-    } else if (item.t === 'range') {
-      box.appendChild(palRangeControl(item));
-    } else if (item.t === 'text' || item.t === 'color') {
-      box.appendChild(palTextControl(item));
-    } else if (item.t === 'act') {
-      const b = palEl('button', 'pmv-pal-btn pmv-pal-btn-ghost', 'Run');
-      b.type = 'button';
-      b.addEventListener('click', e => { e.stopPropagation(); item.run(); });
-      box.appendChild(b);
-    }
-    d.appendChild(box);
-  }
-
-  /** Slider with its value. Drags and keys update the value and the list pill without redrawing the pane. */
-  function palRangeControl(item) {
-    const wrap = palEl('div', 'pmv-pal-rng');
-    const inp = palEl('input', 'pmv-pal-range');
-    inp.type = 'range';
-    inp.setAttribute('aria-label', item.label);
-    inp.min = String(item.min); inp.max = String(item.max); inp.step = String(item.step);
-    inp.value = String(settings[item.k]);
-    const val = palEl('span', 'pmv-pal-rval', palSetValueText(item));
-    const paint = () => {
-      const pct = ((Number(inp.value) - item.min) / (item.max - item.min)) * 100;
-      inp.style.background = `linear-gradient(90deg, var(--pmv-accent) ${pct}%, var(--pmv-veil-3) ${pct}%)`;
-    };
-    paint();
-    inp.addEventListener('pointerdown', () => { PAL.dragging = true; });
-    inp.addEventListener('input', () => {
-      const was = PAL.dragging;
-      PAL.dragging = true;
-      save(item.k, Number(inp.value), false);
-      PAL.dragging = was;
-      paint();
-      val.textContent = palSetValueText(item);
-      const lp = PAL.list && PAL.list.querySelector('.pmv-pal-row.sel .pmv-pal-state');
-      if (lp) lp.textContent = palSetValueText(item);
-    });
-    inp.addEventListener('change', () => { PAL.dragging = false; });
-    wrap.append(inp, val);
-    return wrap;
-  }
-
-  /** Text and color fields with a Save button. Color also offers the presets. */
-  function palTextControl(item) {
-    const holder = document.createDocumentFragment();
-    const wrap = palEl('div', 'pmv-pal-txtc');
-    const inp = palEl('input', 'pmv-pal-edit-input');
-    inp.type = item.t === 'text' ? 'password' : 'text';
-    inp.value = String(settings[item.k] || '');
-    inp.placeholder = item.t === 'text' ? 'Paste your key' : '#f97316';
-    inp.autocomplete = 'off';
-    inp.spellcheck = false;
-    const btn = palEl('button', 'pmv-pal-btn', 'Save');
-    btn.type = 'button';
-    const commit = () => {
-      let v = inp.value.trim();
-      if (item.t === 'color') {
-        if (!HEX_RE.test(v)) { showToast('Use a hex color like #f97316', 'info'); return; }
-        v = v.toLowerCase();
-      }
-      save(item.k, v);
-    };
-    inp.addEventListener('keydown', e => {
-      e.stopPropagation();
-      if (e.key === 'Enter') { e.preventDefault(); commit(); }
-      else if (e.key === 'Escape') { e.preventDefault(); PAL.input && PAL.input.focus(); }
-    });
-    btn.addEventListener('click', e => { e.stopPropagation(); commit(); });
-    if (item.t === 'text') {
-      const eye = palEl('button', 'pmv-pal-btn pmv-pal-btn-ghost', 'Show');
-      eye.type = 'button';
-      eye.addEventListener('click', e => {
-        e.stopPropagation();
-        inp.type = inp.type === 'password' ? 'text' : 'password';
-        eye.textContent = inp.type === 'password' ? 'Show' : 'Hide';
-      });
-      wrap.append(inp, eye, btn);
-    } else {
-      wrap.append(inp, btn);
-    }
-    holder.appendChild(wrap);
-    if (item.t === 'color') {
-      const sw = palEl('div', 'pmv-pal-presets');
-      getPresets().forEach(hex => {
-        const b = palEl('button', 'pmv-pal-swatch' + (hex === String(settings.accentColor).toLowerCase() ? ' on' : ''));
-        b.type = 'button';
-        b.style.background = hex;
-        b.setAttribute('aria-label', 'Use ' + hex);
-        b.addEventListener('click', e => { e.stopPropagation(); save(item.k, hex); });
-        sw.appendChild(b);
-      });
-      holder.appendChild(sw);
-    }
-    return holder;
+    if (item.fullPane) return item.fullPane(d);
+    d.appendChild(palEl('div', 'pmv-pal-title', item.label));
+    if (item.desc) d.appendChild(palEl('div', 'pmv-pal-hint', item.desc));
+    if (item.pane) item.pane(d);
+    if (item.preview) d.appendChild(PAL_PREVIEWS[item.preview](item));
   }
 
   /** Look: save the current accent color as a preset. */
@@ -6026,24 +6178,25 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
 
   function palHealthStatus() {
     if (!healthState.checkedAt) return 'Not checked yet';
-    return healthState.failing.length ? 'Not found: ' + healthState.failing.join(', ') + '. The site may have changed.' : 'Everything was found.';
+    return healthState.failing.length ? healthState.failing.length + ' not found, the site may have changed' : 'Everything was found';
   }
 
-  /** Info & backup: its own view, not part of Settings. */
-  function palInfoSection() {
-    const A = (label, desc, run) => ({ t: 'act', label, desc, run });
-    const I = (label, desc, value) => ({ t: 'info', k: 'info:' + label, label, desc, value });
-    return { id: 'info', title: 'Info & backup', items: [
-      I('Version', 'PMVHaven Enhancer adds performer lookups, a quick command palette and Goon mode controls to PMVHaven.', () => 'v' + VERSION),
-      A('Save settings to a file', 'Downloads every setting as one JSON file.', exportSettings),
-      A('Load settings from a file', 'Restores settings from a file you saved earlier.', palPickSettingsFile),
-      A('Keyboard shortcuts', 'Shows every hotkey.', toggleHotkeyHelp),
-    ]};
+  function palHealthPane(d) {
+    const grid = palEl('div', 'pmv-pal-stats');
+    HEALTH_CHECKS.forEach(c => {
+      const cell = palEl('div', 'pmv-pal-stat');
+      cell.append(palEl('b', 'pmv-pal-health', palHealthValue(c.label)), palEl('span', '', c.label));
+      grid.appendChild(cell);
+    });
+    d.appendChild(grid);
   }
 
-  function palSectionById(id) {
-    if (id === 'info') return palInfoSection();
-    return palSettingSections().find(x => x.id === id) || null;
+  function palInfoPane(d) {
+    DS.info(d, {
+      icon: palIcon(TOAST_ICONS.info, 30), name: 'PMVHaven Enhancer', version: VERSION,
+      lines: ['Performer lookups, a quick command palette and Goon mode controls for PMVHaven.'],
+      shortcuts: HOTKEY_HELP.flatMap(([, rows]) => rows.map(([keys, label]) => [keys.split(/ \/ | (?=Space)/), label])),
+    });
   }
 
   function palAchRow(a) {
@@ -6113,26 +6266,86 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     d.appendChild(grid);
   }
 
-  /** Info & backup: one panel with version, backup and shortcuts. */
-  function palInfoPanel(d) {
-    d.appendChild(palIcon(TOAST_ICONS.info, 26));
-    d.appendChild(palEl('div', 'pmv-pal-title', 'Info & backup'));
-    d.appendChild(palEl('div', 'pmv-pal-setval', 'PMVHaven Enhancer v' + VERSION));
-    d.appendChild(palEl('div', 'pmv-pal-hint', 'PMVHaven Enhancer adds performer lookups, a quick command palette and Goon mode controls to PMVHaven.'));
-    d.appendChild(palEl('div', 'pmv-pal-lbl', 'Backup & shortcuts'));
-    const acts = palEl('div', 'pmv-pal-acts-row');
-    [
-      ['Save settings to a file', exportSettings],
-      ['Load settings from a file', palPickSettingsFile],
-      ['Keyboard shortcuts', toggleHotkeyHelp],
-    ].forEach(([label, run]) => {
-      const b = palEl('button', 'pmv-pal-btn pmv-pal-btn-ghost', label);
-      b.type = 'button';
-      b.addEventListener('click', e => { e.stopPropagation(); run(); palRender(true); });
-      acts.appendChild(b);
-    });
-    d.appendChild(acts);
-  }
+  // ---- Previews of the settings ---------------------------------------------
+  // Small copies of the page, drawn from the current settings. Sizes are in pixels of a page 1600 wide.
+  const PAL_PREVIEWS = (() => {
+    const px = v => `calc(${Number(v) || 0} * var(--u))`;
+    const bars = n => '<i></i>'.repeat(n);
+    const stage = (html, cls = '') => {
+      const box = palEl('div', 'ds-preview stage ds-root');
+      box.innerHTML = `<div class="pmv-pv ${cls}">${html}</div>`;
+      return box;
+    };
+
+    function pageHtml() {
+      const s = settings, wide = s.theaterMode;
+      const noSide = wide || s.hideLeftSidebar, noRecs = wide || s.hideRightColumn;
+      const margin = noSide && noRecs ? px(s.pageMargin) : noSide ? px(24) : 0;
+      return `
+        <div class="cols" style="top: ${px(s.hideHeader ? s.headerTopMargin : 64)}">
+          ${noSide ? '' : `<div class="side">${bars(8)}</div>`}
+          <div class="main" style="margin-left: ${margin}; margin-right: ${noRecs ? margin || px(24) : 0}"><i class="video"></i><i class="line"></i></div>
+          ${noRecs ? '' : `<div class="recs">${bars(7)}</div>`}
+        </div>
+        ${s.hideHeader ? '' : `<div class="head"${wide ? ' style="opacity: .2"' : ''}>${bars(2)}</div>`}
+        ${s.showSessionTimer ? '<div class="clock">0:24:10</div>' : ''}`;
+    }
+
+    function tiles(cols) {
+      const box = palEl('div', 'ds-preview tiles ds-root' + (cols ? ' fixed' : ''));
+      if (cols) box.style.setProperty('--cols', String(cols));
+      for (let i = 0; i < (cols ? cols * 2 : 8); i++) {
+        const tile = palEl('div', 'ds-preview-tile' + (i === 1 ? ' on' : ''));
+        const picture = palEl('i');
+        picture.style.aspectRatio = '16 / 9';
+        picture.style.background = `linear-gradient(${120 + i * 23}deg, hsl(${(i * 47 + 200) % 360} 45% 42%), hsl(${(i * 47 + 260) % 360} 50% 18%))`;
+        tile.append(picture, palEl('span', '', 'Video ' + (i + 1)));
+        box.appendChild(tile);
+      }
+      return box;
+    }
+
+    return {
+      page: () => stage(pageHtml()),
+      grid: () => tiles(Number(settings.gridColumns) || 0),
+      accent: () => tiles(0),
+      blur: () => stage(`${pageHtml()}<div class="blurred" style="backdrop-filter: blur(${px(settings.searchBgBlur)})"></div><div class="panel"></div>`),
+
+      goon() {
+        const s = settings;
+        const buttons = BTN_LABELS.filter(([k]) => s[k]).length;
+        return stage(`
+          <i class="video" style="width: ${Number(s.goonVideoSize) || 0}%"></i>
+          <div class="queue" style="width: ${px(s.plWidth)}; bottom: ${px(s.plGoonOffset)}">${s.plShowControls ? `<div>${bars(3)}</div>` : ''}${bars(4)}</div>
+          <div class="msg" style="bottom: ${px(s.toastGoonOffset)}">Video liked</div>
+          ${buttons ? `<div class="bar${s.goonAutoHide ? ' fades' : ''}" style="transform: scale(${Number(s.goonActionsScale) || 1})">${bars(buttons)}</div>` : ''}`, 'goon');
+      },
+
+      // The sliders show the glow even while ambient lighting is off
+      glow(item) {
+        const s = settings, spread = Number(s.ambientSpread) || 0;
+        const filter = `blur(${px(s.ambientBlur)}) brightness(${Number(s.ambientBrightness)}) saturate(${Number(s.ambientSaturate)}) contrast(1.05)`;
+        const glow = item.k !== 'ambientMode' || s.ambientMode;
+        return stage(`<div class="lit">${glow ? `<div class="glow" style="inset: -${spread}%"><i style="filter: ${filter}; transform: scale(${Number(s.ambientScale)})"></i></div>` : ''}<i class="video"></i></div>`);
+      },
+
+      xray(item) {
+        const s = settings;
+        const card = item.k === 'xrayShowFlags' || (item.k !== 'xrayPillBottom' && s.xrayAutoSpotlight);
+        const shown = item.k !== 'xrayEnabled' || s.xrayEnabled;
+        return stage(`<i class="video" style="position: absolute; inset: 0; border-radius: 0"></i>${!shown ? '' : card
+          ? `<div class="card"><i class="photo">${s.xrayShowFlags ? '<b class="flag"></b>' : ''}</i><div>${bars(5)}</div></div>`
+          : `<div class="pill" style="bottom: ${px(s.xrayPillBottom)}">3 performers</div>`}`);
+      },
+
+      font(item) {
+        const box = palEl('div', 'ds-preview font ds-root');
+        box.style.setProperty('--sample', cssFont(item.font || settings.fontFamily));
+        box.append(palEl('b', '', 'PMVHaven 0123'), palEl('p', '', 'The quick brown fox jumps over the lazy dog.'));
+        return box;
+      },
+    };
+  })();
 
   function palParse(raw) {
     // Prefer the hidden mode state; still strip a leading prefix char if it somehow got into the box
@@ -6161,7 +6374,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
   }
 
   function palKey(r) {
-    if (r.t === 'set') return 'set:' + (r.item.k || r.item.label);
+    if (r.t === 'set') return 'set:' + (r.item.id || r.item.k || r.item.label);
     if (r.t === 'video') return 'video:' + (r.v && r.v._id);
     if (r.t === 'more') return 'more:' + r.kind;
     return r.t + ':' + (r.name || r.tag || r.q || r.label || r.url || r.title || '');
@@ -6451,25 +6664,26 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       return out;
     }
 
-    // Settings: one section open (with a back row), or the section list / search results
-    if (only === 'cmd' && PAL.view === 'ach') {
-      out.push({ t: 'back', label: 'Back' });
-      const hits2 = ACHIEVEMENTS.filter(x => !q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q));
-      group('Progress', [{ skip: true, t: 'status', label: `${ACHIEVEMENTS.filter(x => isUnlocked(x.id)).length} of ${ACHIEVEMENTS.length} unlocked` }]);
-      group('Unlocked', hits2.filter(x => isUnlocked(x.id)).map(palAchRow));
-      group('Locked', hits2.filter(x => !isUnlocked(x.id)).map(palAchRow));
-      return out;
-    }
-    if (only === 'cmd' && (PAL.settingsView || PAL.view)) {
-      const sec = PAL.view ? palSectionById(PAL.view) : palSectionById(PAL.settingsView);
-      if (sec) {
-        out.push({ t: 'back', label: 'Back' });
-        const items = sec.items.filter(i => !q || i.label.toLowerCase().includes(q));
-        group(sec.title, items.map(i => palSetRow(i, sec.id)));
+    // Pages of the ">" mode. Typing searches from any page; on Achievements it filters them.
+    if (only === 'cmd') {
+      const back = { t: 'back', label: 'Back', sub: PAL.view === 'font' ? 'Settings' : 'Commands' };
+      if (PAL.view === 'ach') {
+        out.push(back);
+        const hits = ACHIEVEMENTS.filter(x => !q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q));
+        group('Progress', [{ skip: true, t: 'status', label: `${ACHIEVEMENTS.filter(x => isUnlocked(x.id)).length} of ${ACHIEVEMENTS.length} unlocked` }]);
+        group('Unlocked', hits.filter(x => isUnlocked(x.id)).map(palAchRow));
+        group('Locked', hits.filter(x => !isUnlocked(x.id)).map(palAchRow));
         return out;
       }
-      PAL.settingsView = null;
-      PAL.view = null;
+      if (!q && PAL.view) {
+        out.push(back);
+        if (PAL.view === 'font') group('Fonts', palFontRows());
+        else palSettingSections().forEach(s => group(s.title, s.items.map(palSetRow)));
+        return out;
+      }
+      palFind(q).forEach(g => group(g.label, g.rows));
+      if (!out.length) out.push({ skip: true, t: 'empty', label: 'No matches' });
+      return out;
     }
 
     // Model profile flow (prototype slide 2)
@@ -6549,6 +6763,8 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
         if (models.length) group('Models', models.slice(0, 5));
         const hist = palHistory(q, { full: false });
         if (hist.length) group('History', hist);
+        // `found` rows are never picked by default: Enter on a plain search is for videos
+        group('Commands and settings', palFindTop(q).map(r => ({ ...r, found: true })));
       }
     }
 
@@ -6566,17 +6782,6 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       group(bits.length ? ('Videos · ' + bits.join(' · ')) : 'Videos', vrows);
     }
     if (only === 'tag' || (!only && q)) group('Tags', palTags(q, only === 'tag'));
-    if (only === 'cmd') group('Settings', palSettingsRootRows(q));
-    if (only === 'cmd') {
-      const unlockedN = ACHIEVEMENTS.filter(x => isUnlocked(x.id)).length;
-      const views = [
-        { t: 'view', id: 'ach', label: 'Achievements', sub: unlockedN + ' of ' + ACHIEVEMENTS.length + ' unlocked', icon: TROPHY_ICON },
-        { t: 'view', id: 'info', label: 'Info & backup', sub: 'Version, stats and backup', icon: TOAST_ICONS.info },
-      ];
-      group('More', views.filter(v => !q || v.label.toLowerCase().includes(q)));
-    }
-    // Command toggles/nav only in ">" mode — not on the home screen
-    if (only === 'cmd') palCommandGroups(q).forEach(g => group(g.label, g.rows));
     if (!p.prefix && !q) group('Recent searches', GM_getValue(SEARCH_HISTORY_KEY, []).slice(0, 6).map(x => ({ t: 'recent', q: x })), { clear: true });
     if (!out.some(r => !r.skip)) {
       out.push({ skip: true, t: 'empty', label: q || p.prefix ? 'No matches' : 'Start typing to search' });
@@ -6689,10 +6894,9 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       case 'tag': return 'Search tag';
       case 'music': return 'Search track';
       case 'cmd': return 'Run';
-      case 'sec': return 'Open';
       case 'view': return 'Open';
       case 'back': return 'Back';
-      case 'set': return r.item.t === 'bool' ? 'Toggle' : (r.item.t === 'range' || r.item.t === 'enum') ? 'Adjust' : r.item.t === 'act' ? 'Run' : r.item.t === 'info' ? '' : 'Edit';
+      case 'set': return { bool: 'Toggle', enum: 'Next', color: 'Next', act: r.item.font ? 'Select' : 'Run', page: 'Open', text: 'Edit', custom: 'Pick' }[r.item.t] || '';
       case 'recent': case 'search': return 'Search in palette';
       default: return '';
     }
@@ -6970,23 +7174,46 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     palRender(false);
   }
 
+  function palSelectKey(key) {
+    const i = PAL.rows.findIndex(r => !r.skip && palKey(r) === key);
+    if (i >= 0) palSelect(i, true);
+  }
+
+  /** Opens a page of the ">" mode: settings, font or ach. */
+  function palOpenView(view) {
+    PAL.mode = '>';
+    PAL.view = view;
+    PAL.input.value = '';
+    palOnInput();
+    if (view === 'font') palSelectKey('set:font:' + settings.fontFamily);
+    if (view === 'settings') palStep(1); // past Back
+  }
+
+  /** One page back, to the row that opened it. */
+  function palLeaveView() {
+    const from = PAL.view;
+    PAL.view = from === 'font' ? 'settings' : null;
+    palRender(false);
+    palSelectKey(from === 'font' ? 'set:fontFamily' : 'view:' + (from === 'ach' ? 'Achievements' : 'Settings'));
+  }
+
   function palActivate() {
     const r = PAL.rows[PAL.index];
     if (!r || r.skip) return;
     switch (r.t) {
-      case 'sec': PAL.settingsView = r.id; PAL.view = null; PAL.input.value = ''; palRender(false); return;
       case 'view':
         if (r.id === 'watched') return openHistoryView();
-        PAL.view = r.id; PAL.settingsView = null; PAL.input.value = ''; palRender(false); return;
-      case 'back': PAL.settingsView = null; PAL.view = null; palRender(false); return;
+        return palOpenView(r.id);
+      case 'back': return palLeaveView();
       case 'set': {
         const it = r.item;
+        const field = PAL.list.querySelector('.pmv-pal-row.sel .ds-row-end input');
         if (it.t === 'bool') return save(it.k, !settings[it.k]);
-        if (it.t === 'enum' || it.t === 'range') return palNudge(r, 1);
+        if (it.t === 'enum' || it.t === 'color') return palNudge(it, 1, true);
         if (it.t === 'act') return it.run();
-        // text and color: the detail pane holds the editor
-        palDetail(r);
-        { const inp = PAL.detail.querySelector('.pmv-pal-edit-input'); if (inp) inp.focus(); }
+        if (it.t === 'page') return palOpenView(it.view);
+        if (it.t === 'text') return field.focus();
+        if (it.t === 'custom') return field.click();
         return;
       }
       case 'video': return palGo(palVideoUrl(r.v));
@@ -7017,7 +7244,6 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
         palOnInput();
         return;
       case 'cmd':
-        if (r.tog) { try { r.run(); } catch (_) {} palRender(true); return; }
         closeFloatSearch(); try { r.run(); } catch (_) {} return;
       case 'model': return openModelView(r.name, r.image);
       case 'more':
@@ -7155,26 +7381,19 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
         ico = palEl('div', 'pmv-pal-ico');
         ico.appendChild(palIcon(r.icon || 'cmd', 16));
         title = r.label;
-        sub = r.hint || '';
-        break;
-      }
-      case 'sec': {
-        ico = palEl('div', 'pmv-pal-ico');
-        ico.appendChild(palIcon(TOAST_ICONS.sliders, 16));
-        title = r.label;
-        sub = r.sub;
+        sub = r.sub || '';
         break;
       }
       case 'back': {
         ico = palEl('div', 'pmv-pal-ico');
-        ico.appendChild(palIcon('left', 16));
+        ico.appendChild(palIcon('back', 16));
         title = r.label;
-        sub = 'Commands';
+        sub = r.sub;
         break;
       }
       case 'set': {
         ico = palEl('div', 'pmv-pal-ico');
-        ico.appendChild(palIcon(TOAST_ICONS.sliders, 16));
+        ico.appendChild(palIcon(r.item.icon || iconPathsFor(r.item.k), 16));
         title = r.label;
         sub = r.sub;
         break;
@@ -7217,23 +7436,19 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     if (ico) el.appendChild(ico);
     if (thumb) el.appendChild(thumb);
     const txt = palEl('div', 'pmv-pal-txt');
-    txt.append(palEl('div', 'pmv-pal-t', title), palEl('div', 'pmv-pal-s', sub));
+    txt.appendChild(palEl('div', 'pmv-pal-t', title));
+    if (sub) txt.appendChild(palEl('div', 'pmv-pal-s', sub));
+    if (r.t === 'set' && r.item.font) txt.firstChild.style.setProperty('font-family', cssFont(r.item.font), 'important');
     el.appendChild(txt);
-    if ((r.t === 'cmd' || r.t === 'set') && r.on) {
-      el.appendChild(palSwitch('list:' + palKey(r), title, !!r.on(), () => {
-        PAL.touched = true;
-        if (PAL.index !== i) palSelect(i, false);
-        palActivate();
-      }));
-    } else if (r.t === 'set') {
-      el.appendChild(palEl('span', 'pmv-pal-state', palSetValueText(r.item)));
+    if (r.t === 'set') {
+      el.appendChild(palControl(r, i));
     } else if (r.t === 'ach') {
       const un = isUnlocked(r.a.id);
       let cur = 0;
       try { cur = Number(r.a.value()) || 0; } catch (_) { cur = 0; }
       el.appendChild(palEl('span', 'pmv-pal-state' + (un ? ' on' : ''), un ? 'Unlocked' : formatAchProgress(cur, r.a.target || 1)));
     }
-    if (r.t === 'sec' || r.t === 'view' || r.t === 'more') {
+    if (r.t === 'view' || r.t === 'more') {
       const chev = palIcon('right', 16);
       chev.classList.add('pmv-pal-chev');
       el.appendChild(chev);
@@ -7244,7 +7459,14 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     }
 
     // The search field keeps the focus, so the arrow keys go on working after a click
-    el.addEventListener('click', () => { PAL.touched = true; PAL.input.focus(); if (PAL.index === i) palActivate(); else palSelect(i, false); });
+    el.addEventListener('click', () => {
+      PAL.touched = true;
+      PAL.input.focus();
+      const wasSelected = PAL.index === i;
+      if (!wasSelected) palSelect(i, false);
+      // Settings and commands run at once, like their controls. A value only changes on its control.
+      if (!palAdjustable(r) && (wasSelected || PAL.mode === '>' || r.found)) palActivate();
+    });
     return el;
   }
 
@@ -7253,7 +7475,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     const prev = keepSel && PAL.rows[PAL.index] ? palKey(PAL.rows[PAL.index]) : null;
     PAL.rows = palRows();
     if (PAL.mode === '>') palModeUi({ prefix: '>' }); // the chip names the open page
-    let idx = PAL.rows.findIndex(r => !r.skip);
+    let idx = PAL.rows.findIndex(r => !r.skip && !r.found);
     if (prev) {
       const j = PAL.rows.findIndex(r => !r.skip && palKey(r) === prev);
       if (j >= 0) idx = j;
@@ -7371,24 +7593,17 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       return;
     }
     switch (r.t) {
-      case 'sec': {
-        d.appendChild(palIcon(TOAST_ICONS.sliders, 30));
-        d.appendChild(palEl('div', 'pmv-pal-title', r.label));
-        d.appendChild(palEl('div', 'pmv-pal-hint', palSectionById(r.id).items.map(i => i.label).join(', ') + '.'));
-        return;
-      }
       case 'back': {
-        if (PAL.view === 'info') return palInfoPanel(d);
         if (PAL.view === 'ach') return palAchGrid(d);
-        d.append(palEl('div', 'pmv-pal-title', r.label), palEl('div', 'pmv-pal-hint', 'Return to commands.'));
+        d.append(palEl('div', 'pmv-pal-title', r.label), palEl('div', 'pmv-pal-hint', 'Return to ' + r.sub.toLowerCase() + '.'));
         return;
       }
       case 'view': {
-        if (r.id === 'info') return palInfoPanel(d);
         if (r.id === 'watched') return palWatchedPanel(d);
         if (r.id === 'ach') return palAchGrid(d);
         d.appendChild(palIcon(r.icon || TOAST_ICONS.info, 30));
         d.appendChild(palEl('div', 'pmv-pal-title', r.label));
+        d.appendChild(palEl('div', 'pmv-pal-hint', r.desc));
         return;
       }
       case 'ach': {
@@ -7402,7 +7617,6 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
         return;
       }
       case 'set': {
-        if (r.secId === 'info') return palInfoPanel(d);
         palSettingDetail(d, r.item);
         return;
       }
@@ -7446,7 +7660,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       case 'cmd': {
         d.appendChild(palIcon(r.icon || 'cmd', 30));
         d.appendChild(palEl('div', 'pmv-pal-title', r.label));
-        d.appendChild(palEl('div', 'pmv-pal-hint', r.hint === 'Enhancer' || !r.hint ? 'Enhancer command' : 'Opens ' + r.hint + ' in a new tab.'));
+        d.appendChild(palEl('div', 'pmv-pal-hint', r.desc));
         return;
       }
       case 'recent':
@@ -7880,16 +8094,18 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     if (!f) return;
     const label = r && !r.skip ? palActLabel(r) : '';
     const left = [[['↑', '↓'], 'Move']];
+    if (palAdjustable(r) && !PAL.input.value) left.push([['←', '→'], 'Change']);
     if (label) left.push([['Enter'], label]);
-    DS.footer(f, left, [[['Esc'], 'Close']]);
+    const nested = PAL.mode || PAL.historyView || PAL.watchLaterView || PAL.favoritesView;
+    DS.footer(f, left, [[['Esc'], PAL.input.value ? 'Clear' : nested ? 'Back' : 'Close']]);
   }
 
   function palModeUi(p) {
     const prefix = p.prefix || PAL.mode || '';
     if (prefix && PAL.mode !== prefix) PAL.mode = prefix;
     const label = { '/': 'Search', '>': 'Commands', '@': 'Models', '#': 'Tags', '~': 'Music' }[prefix] || '';
-    const page = prefix === '>' && (PAL.view === 'ach' ? { title: 'Achievements' } : palSectionById(PAL.view || PAL.settingsView));
-    PAL.chip.textContent = page ? page.title : label;
+    const page = prefix === '>' && (PAL.view === 'ach' || !(PAL.input && PAL.input.value)) && { settings: 'Settings', font: 'Site font', ach: 'Achievements' }[PAL.view];
+    PAL.chip.textContent = page || label;
     PAL.chip.hidden = !label;
     // Hide the quick-prefix buttons once a mode is active or the user is typing
     PAL.prefixRow.hidden = !!(PAL.mode || (PAL.input && PAL.input.value));
@@ -8116,10 +8332,11 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
 
   function palEscape() {
     // Nested views first → clear query/mode → close palette
-    if (PAL.settingsView || PAL.view) {
-      PAL.settingsView = null;
-      PAL.view = null;
-      palRender(false);
+    if (PAL.mode === '>' && PAL.input.value) {
+      PAL.input.value = '';
+      palOnInput();
+    } else if (PAL.view) {
+      palLeaveView();
     } else if (PAL.openFlyoutId) {
       PAL.openFlyoutId = null;
       palRender(true);
@@ -8165,10 +8382,10 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
         <button type="button" data-prefix="#"><b>#</b>Tags</button>
         <button type="button" data-prefix="~"><b>~</b>Music</button>
       </div>
-      <div class="pmv-pal-filters-bar" id="pmv-pal-filters-bar"></div>
+      <div class="pmv-pal-filters-bar ds-root" id="pmv-pal-filters-bar"></div>
       <div class="pmv-pal-body">
-        <div class="pmv-pal-list" id="pmv-pal-list" role="listbox"></div>
-        <div class="pmv-pal-detail" id="pmv-pal-detail"></div>
+        <div class="pmv-pal-list ds-root" id="pmv-pal-list" role="listbox"></div>
+        <div class="pmv-pal-detail ds-detail" id="pmv-pal-detail"></div>
       </div>
       <div class="ds-panel-foot" id="pmv-pal-foot"></div>`;
     backdrop.appendChild(box);
@@ -8224,9 +8441,9 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       if (e.isComposing) return;
       if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !PAL.input.value) {
         const r = PAL.rows[PAL.index];
-        if (r && r.t === 'set' && (r.item.t === 'range' || r.item.t === 'enum')) {
+        if (palAdjustable(r)) {
           e.preventDefault();
-          palNudge(r, e.key === 'ArrowLeft' ? -1 : 1);
+          palNudge(r.item, e.key === 'ArrowLeft' ? -1 : 1);
           return;
         }
       }
@@ -8241,11 +8458,9 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
         e.stopPropagation();
         palEscape();
       } else if (e.key === 'Backspace' && !PAL.input.value) {
-        if (PAL.settingsView || PAL.view) {
+        if (PAL.view) {
           e.preventDefault();
-          PAL.settingsView = null;
-          PAL.view = null;
-          palRender(false);
+          palLeaveView();
         } else if (PAL.modelView || PAL.historyView || PAL.watchLaterView || PAL.favoritesView || PAL.musicView || PAL.mode) {
           e.preventDefault();
           PAL.modelView = null;
@@ -8292,6 +8507,14 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       PAL.openFlyoutId = null;
       palRender(true);
     });
+
+    // In the ">" mode the pointer selects, so the pane follows it. Achievements keep their grid.
+    PAL.list.addEventListener('pointermove', e => {
+      if (PAL.mode !== '>' || PAL.view === 'ach' || PAL.dragging || e.buttons || e.pointerType !== 'mouse' || (!e.movementX && !e.movementY)) return;
+      const row = e.target.closest('.pmv-pal-row');
+      if (row && Number(row.dataset.i) !== PAL.index) palSelect(Number(row.dataset.i), false);
+    });
+    ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { PAL.dragging = false; }, true));
 
     PAL.list.addEventListener('scroll', () => {
       const nearBottom = PAL.list.scrollTop + PAL.list.clientHeight > PAL.list.scrollHeight - 60;
