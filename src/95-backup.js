@@ -128,6 +128,7 @@
       e.preventDefault();
       e.stopImmediatePropagation();
       try { flagSet('searchUsed', 1); noteHotkeyUsed('shift-space'); evaluateAchievements(); } catch (_) {}
+      closeShake();
       openFloatSearch();
       return;
     }
@@ -137,6 +138,12 @@
     if (palIsOpen() && ['Escape', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
 
     const k = e.key.toLowerCase();
+
+    if (shake && shakeKey(k)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
 
     const action = HOTKEYS[k];
     if (action) {

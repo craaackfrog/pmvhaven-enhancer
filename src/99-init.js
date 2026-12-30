@@ -22,9 +22,11 @@
     window.addEventListener('touchstart', onUserActivity, { passive: true });
     window.addEventListener('keydown', onUserActivity, true);
 
+    initShake();
+
     // X-Ray pause / play
     document.addEventListener('pause', (e) => {
-      if (e.target instanceof HTMLVideoElement && !document.hidden) showXray();
+      if (e.target instanceof HTMLVideoElement && !document.hidden && !shake) showXray();
     }, true);
     document.addEventListener('play', (e) => {
       syncAutoPip();
