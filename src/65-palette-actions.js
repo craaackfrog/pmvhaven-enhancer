@@ -149,7 +149,7 @@
           delete PAL.watchLaterIds[id];
           PAL.watchLater = PAL.watchLater.filter(v => String(v._id) !== id && String(v.oldId || '') !== id);
           sfx('cut');
-          showToast('Removed from Watch Later', 'clock');
+          showToast('Removed from Watch Later', 'clock', { undo: () => toggleWatchLater(videoOrId) });
         } else {
           PAL.watchLaterIds[id] = true;
           sfx('link');
@@ -244,7 +244,7 @@
           delete PAL.favoriteIds[id];
           PAL.favorites = PAL.favorites.filter(v => String(v._id) !== id && String(v.oldId || '') !== id);
           sfx('unfav');
-          showToast('Removed from favorites', 'heart');
+          showToast('Removed from favorites', 'heart', { undo: () => toggleVideoFavorite(videoOrId) });
         } else {
           PAL.favoriteIds[id] = true;
           sfx('fav');

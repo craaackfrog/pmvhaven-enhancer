@@ -125,6 +125,24 @@ let failed = 0; const ok = (pass, name) => { if (!pass) failed++; console.log((p
   ok((await shade('controls-hidden')).startsWith('0 '), 'the shade leaves with the controls while the pointer stays on the video');
   ok((await shade('controls-visible', 'hls-player-wrapper hls-player-fullscreen')).endsWith('/ 0px'), 'the bar has square corners in fullscreen');
   await page.evaluate(() => document.getElementById('t-box').remove());
+
+  // Undo: a removed favorite comes back whole
+  const favorite = { name: 'Test Person', slug: null, birthday: null, image: null, images: [], note: 'my note', added: 5 };
+  const stored = () => page.evaluate(() => JSON.stringify(GM_getValue('xrayFavorites', {})['test person'] || null));
+  await page.evaluate((f) => GM_setValue('xrayFavorites', { 'test person': f }), favorite);
+  await page.keyboard.press('Shift+Space');
+  await page.waitForTimeout(300);
+  await page.keyboard.type('@test');
+  await page.waitForTimeout(500);
+  await page.locator('.pmv-pal-row', { hasText: 'Test Person' }).first().click();
+  await page.locator('.pmv-pal-mdl-heart').first().click();
+  await page.waitForTimeout(300);
+  ok(await stored() === 'null', 'the heart removes a favorite');
+  await page.waitForTimeout(3500);
+  await page.locator('#pmv-toast.show .pmv-toast-undo').click();
+  await page.waitForTimeout(300);
+  ok(await stored() === JSON.stringify(favorite), 'Undo brings it back with its note, also after 3 seconds');
+  ok(await page.locator('.pmv-pal-mdl-heart.on').count() === 1 && await page.locator('.pmv-toast-undo').count() === 0, 'the heart is on again, and the next toast has no Undo');
   ok(!errors.length, 'no page errors ' + errors.join(' | '));
   await browser.close();
   process.exitCode = failed ? 1 : 0;

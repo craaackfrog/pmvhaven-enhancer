@@ -1591,7 +1591,16 @@
     const un = flagGet('favUnfav', []) || [];
     if (!un.includes(key)) flagSet('favUnfav', [...un, key]);
     sfx('unfav');
-    showToast('Removed ' + f.name + ' from favorites', 'heart');
+    showToast('Removed ' + f.name + ' from favorites', 'heart', { undo: () => {
+      // The saved entry goes back whole, with its note and date
+      GM_setValue(XRAY_FAV_KEY, { ...favoritesMap(), [key]: f });
+      flagSet('favUnfav', un);
+      sfx('fav');
+      showToast(f.name + ' is back in favorites', 'heart');
+      renderFavCue();
+      renderXraySpotlight();
+      if (palIsOpen()) palRender(true);
+    } });
   }
 
   function toggleFavorite(p) {

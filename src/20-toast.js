@@ -54,7 +54,8 @@
     return TOAST_ICONS.sliders;
   }
 
-  const TOAST_MS = 3200; // same length as the pmv-toast-bar animation
+  const TOAST_MS = 3200;
+  const UNDO_MS = 6000; // a toast with an Undo button stays longer
   let toastTimer = null;
   let toastLeft = 0;
   let toastSince = 0;
@@ -102,6 +103,7 @@
     } catch (_) { /* sound is optional */ }
   }
 
+  /** opts.undo: puts back what the action removed. Adds an Undo button. */
   function showToast(message, iconKey = null, opts = {}) {
     try {
       if (iconKey !== 'achievement' && typeof achSession !== 'undefined') {
@@ -160,12 +162,27 @@
     const bar = document.createElement('span');
     bar.className = 'pmv-toast-bar';
     el.append(text, bar);
+    const ms = opts.undo ? UNDO_MS : TOAST_MS;
+    bar.style.animationDuration = ms + 'ms';
+    if (opts.undo) {
+      const undo = document.createElement('button');
+      undo.type = 'button';
+      undo.className = 'pmv-toast-undo';
+      undo.textContent = 'Undo';
+      undo.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearTimeout(toastTimer);
+        el.classList.remove('show');
+        opts.undo();
+      }, { once: true });
+      text.after(undo);
+    }
 
     // Reopening the popover puts the toast back on top of the top layer
     if (el.showPopover) { try { el.hidePopover(); el.showPopover(); } catch (_) { /* z-index fallback */ } }
     void el.offsetWidth;
     el.classList.add('show');
-    toastLeft = TOAST_MS;
+    toastLeft = ms;
     // A new message under a resting pointer waits for it to leave, like the bar does
     if (el.matches(':hover')) { clearTimeout(toastTimer); toastSince = Date.now(); }
     else armToast(el);

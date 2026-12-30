@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PMVHaven Enhancer
 // @namespace    pmvhaven-enhancer
-// @version      4.12.0
+// @version      4.13.0
 // @description  PMVHaven layout, player, search, X-Ray, metronome, session goals, tap-to-BPM
 // @author       crackfrog
 // @match        https://pmvhaven.com/*
@@ -22,7 +22,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '4.12.0';
+  const VERSION = '4.13.0';
 
 // enhancer-ui 0.2.0 sha256:449d58024e480ca1d09bcb9e0444a9a5b77d718b9ffb9f198c073283992c9717 Generated file: edit the enhancer-ui repo instead.
 const DS = (() => {
@@ -636,6 +636,12 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     #pmv-toast.pmv-toast-pink { background: linear-gradient(var(--pmv-pink-tint), var(--pmv-pink-tint)), var(--pmv-glass-toast); color: var(--pmv-pink); }
     #pmv-toast.pmv-toast-error { background: var(--pmv-error-bg); border-color: var(--pmv-error-line); color: #fff; }
     #pmv-toast.pmv-toast-error svg { color: var(--pmv-error-icon); }
+    .pmv-toast-undo {
+      flex: none; height: 24px; margin: 0 -4px 0 4px; padding: 0 10px; border: 1px solid var(--ds-line-glass-strong); border-radius: var(--ds-r-pill);
+      background: var(--ds-veil-2); color: #fff; font: 600 12px/1 var(--ds-font); cursor: pointer; transition: background var(--ds-t-hover);
+    }
+    .pmv-toast-undo:hover { background: rgba(255, 255, 255, .14); }
+    .pmv-toast-undo:focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 2px; }
     /* Time left. Pauses while the pointer is on the toast. */
     .pmv-toast-bar {
       position: absolute; left: 14px; right: 14px; bottom: 4px; height: 2px; border-radius: 2px; background: currentColor; opacity: .35;
@@ -1781,7 +1787,8 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     return TOAST_ICONS.sliders;
   }
 
-  const TOAST_MS = 3200; // same length as the pmv-toast-bar animation
+  const TOAST_MS = 3200;
+  const UNDO_MS = 6000; // a toast with an Undo button stays longer
   let toastTimer = null;
   let toastLeft = 0;
   let toastSince = 0;
@@ -1829,6 +1836,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     } catch (_) { /* sound is optional */ }
   }
 
+  /** opts.undo: puts back what the action removed. Adds an Undo button. */
   function showToast(message, iconKey = null, opts = {}) {
     try {
       if (iconKey !== 'achievement' && typeof achSession !== 'undefined') {
@@ -1887,12 +1895,27 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     const bar = document.createElement('span');
     bar.className = 'pmv-toast-bar';
     el.append(text, bar);
+    const ms = opts.undo ? UNDO_MS : TOAST_MS;
+    bar.style.animationDuration = ms + 'ms';
+    if (opts.undo) {
+      const undo = document.createElement('button');
+      undo.type = 'button';
+      undo.className = 'pmv-toast-undo';
+      undo.textContent = 'Undo';
+      undo.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearTimeout(toastTimer);
+        el.classList.remove('show');
+        opts.undo();
+      }, { once: true });
+      text.after(undo);
+    }
 
     // Reopening the popover puts the toast back on top of the top layer
     if (el.showPopover) { try { el.hidePopover(); el.showPopover(); } catch (_) { /* z-index fallback */ } }
     void el.offsetWidth;
     el.classList.add('show');
-    toastLeft = TOAST_MS;
+    toastLeft = ms;
     // A new message under a resting pointer waits for it to leave, like the bar does
     if (el.matches(':hover')) { clearTimeout(toastTimer); toastSince = Date.now(); }
     else armToast(el);
@@ -4000,7 +4023,16 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     const un = flagGet('favUnfav', []) || [];
     if (!un.includes(key)) flagSet('favUnfav', [...un, key]);
     sfx('unfav');
-    showToast('Removed ' + f.name + ' from favorites', 'heart');
+    showToast('Removed ' + f.name + ' from favorites', 'heart', { undo: () => {
+      // The saved entry goes back whole, with its note and date
+      GM_setValue(XRAY_FAV_KEY, { ...favoritesMap(), [key]: f });
+      flagSet('favUnfav', un);
+      sfx('fav');
+      showToast(f.name + ' is back in favorites', 'heart');
+      renderFavCue();
+      renderXraySpotlight();
+      if (palIsOpen()) palRender(true);
+    } });
   }
 
   function toggleFavorite(p) {
@@ -5461,6 +5493,17 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
     return { min: 0, max: 100, step: 1 };
   }
 
+  /** Empties a stored map. Returns the function that puts it back. */
+  function palWipe(key) {
+    const old = GM_getValue(key, {});
+    GM_setValue(key, {});
+    return () => {
+      GM_setValue(key, { ...old, ...GM_getValue(key, {}) });
+      showToast('Restored', 'info');
+      if (palIsOpen()) palRender(true);
+    };
+  }
+
   function palSettingSections() {
     const B = (k, label, desc) => ({ t: 'bool', k, label, desc });
     const R = (k, label, desc, u = '') => ({ t: 'range', k, label, desc, u, ...palRangeOf(k) });
@@ -5556,9 +5599,9 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
       ]},
       { id: 'data', title: 'Data', items: [
         A('Export lookups', 'Saves your lookups, watched history and picks to a file.', () => exportXrayData()),
-        A('Clear lookup cache', 'Forgets saved lookups. The next pause looks them up again.', () => { GM_setValue(XRAY_CACHE_KEY, {}); flagSet('xrayCacheCleared', 1); evaluateAchievements(); showToast('X-Ray lookup cache cleared'); }),
-        A('Forget picks', 'Forgets which match you chose for each name.', () => { GM_setValue(XRAY_PICKS_KEY, {}); showToast('Picks forgotten', 'trash'); }),
-        A('Clear watched history', 'Forgets which videos each performer appeared in.', () => { GM_setValue(XRAY_APPEAR_KEY, {}); showToast('Watched history cleared', 'trash'); }),
+        A('Clear lookup cache', 'Forgets saved lookups. The next pause looks them up again.', () => { const undo = palWipe(XRAY_CACHE_KEY); flagSet('xrayCacheCleared', 1); evaluateAchievements(); showToast('X-Ray lookup cache cleared', 'trash', { undo }); }),
+        A('Forget picks', 'Forgets which match you chose for each name.', () => { const undo = palWipe(XRAY_PICKS_KEY); showToast('Picks forgotten', 'trash', { undo }); }),
+        A('Clear watched history', 'Forgets which videos each performer appeared in.', () => { const undo = palWipe(XRAY_APPEAR_KEY); showToast('Watched history cleared', 'trash', { undo }); }),
       ]},
       { id: 'health', title: 'Page health', items: [
         ...HEALTH_CHECKS.map((c, i) => ({ t: 'info', k: 'health:' + i, label: c.label,
@@ -6668,7 +6711,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
           delete PAL.watchLaterIds[id];
           PAL.watchLater = PAL.watchLater.filter(v => String(v._id) !== id && String(v.oldId || '') !== id);
           sfx('cut');
-          showToast('Removed from Watch Later', 'clock');
+          showToast('Removed from Watch Later', 'clock', { undo: () => toggleWatchLater(videoOrId) });
         } else {
           PAL.watchLaterIds[id] = true;
           sfx('link');
@@ -6763,7 +6806,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip };
           delete PAL.favoriteIds[id];
           PAL.favorites = PAL.favorites.filter(v => String(v._id) !== id && String(v.oldId || '') !== id);
           sfx('unfav');
-          showToast('Removed from favorites', 'heart');
+          showToast('Removed from favorites', 'heart', { undo: () => toggleVideoFavorite(videoOrId) });
         } else {
           PAL.favoriteIds[id] = true;
           sfx('fav');

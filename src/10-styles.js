@@ -216,6 +216,12 @@
     #pmv-toast.pmv-toast-pink { background: linear-gradient(var(--pmv-pink-tint), var(--pmv-pink-tint)), var(--pmv-glass-toast); color: var(--pmv-pink); }
     #pmv-toast.pmv-toast-error { background: var(--pmv-error-bg); border-color: var(--pmv-error-line); color: #fff; }
     #pmv-toast.pmv-toast-error svg { color: var(--pmv-error-icon); }
+    .pmv-toast-undo {
+      flex: none; height: 24px; margin: 0 -4px 0 4px; padding: 0 10px; border: 1px solid var(--ds-line-glass-strong); border-radius: var(--ds-r-pill);
+      background: var(--ds-veil-2); color: #fff; font: 600 12px/1 var(--ds-font); cursor: pointer; transition: background var(--ds-t-hover);
+    }
+    .pmv-toast-undo:hover { background: rgba(255, 255, 255, .14); }
+    .pmv-toast-undo:focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 2px; }
     /* Time left. Pauses while the pointer is on the toast. */
     .pmv-toast-bar {
       position: absolute; left: 14px; right: 14px; bottom: 4px; height: 2px; border-radius: 2px; background: currentColor; opacity: .35;

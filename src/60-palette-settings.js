@@ -9,6 +9,17 @@
     return { min: 0, max: 100, step: 1 };
   }
 
+  /** Empties a stored map. Returns the function that puts it back. */
+  function palWipe(key) {
+    const old = GM_getValue(key, {});
+    GM_setValue(key, {});
+    return () => {
+      GM_setValue(key, { ...old, ...GM_getValue(key, {}) });
+      showToast('Restored', 'info');
+      if (palIsOpen()) palRender(true);
+    };
+  }
+
   function palSettingSections() {
     const B = (k, label, desc) => ({ t: 'bool', k, label, desc });
     const R = (k, label, desc, u = '') => ({ t: 'range', k, label, desc, u, ...palRangeOf(k) });
@@ -104,9 +115,9 @@
       ]},
       { id: 'data', title: 'Data', items: [
         A('Export lookups', 'Saves your lookups, watched history and picks to a file.', () => exportXrayData()),
-        A('Clear lookup cache', 'Forgets saved lookups. The next pause looks them up again.', () => { GM_setValue(XRAY_CACHE_KEY, {}); flagSet('xrayCacheCleared', 1); evaluateAchievements(); showToast('X-Ray lookup cache cleared'); }),
-        A('Forget picks', 'Forgets which match you chose for each name.', () => { GM_setValue(XRAY_PICKS_KEY, {}); showToast('Picks forgotten', 'trash'); }),
-        A('Clear watched history', 'Forgets which videos each performer appeared in.', () => { GM_setValue(XRAY_APPEAR_KEY, {}); showToast('Watched history cleared', 'trash'); }),
+        A('Clear lookup cache', 'Forgets saved lookups. The next pause looks them up again.', () => { const undo = palWipe(XRAY_CACHE_KEY); flagSet('xrayCacheCleared', 1); evaluateAchievements(); showToast('X-Ray lookup cache cleared', 'trash', { undo }); }),
+        A('Forget picks', 'Forgets which match you chose for each name.', () => { const undo = palWipe(XRAY_PICKS_KEY); showToast('Picks forgotten', 'trash', { undo }); }),
+        A('Clear watched history', 'Forgets which videos each performer appeared in.', () => { const undo = palWipe(XRAY_APPEAR_KEY); showToast('Watched history cleared', 'trash', { undo }); }),
       ]},
       { id: 'health', title: 'Page health', items: [
         ...HEALTH_CHECKS.map((c, i) => ({ t: 'info', k: 'health:' + i, label: c.label,
