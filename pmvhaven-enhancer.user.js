@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PMVHaven Enhancer
 // @namespace    pmvhaven-enhancer
-// @version      4.18.0
+// @version      4.18.1
 // @description  PMVHaven layout, player, search, X-Ray, metronome, session goals, tap-to-BPM
 // @author       crackfrog
 // @match        https://pmvhaven.com/*
@@ -22,7 +22,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '4.18.0';
+  const VERSION = '4.18.1';
 
 // enhancer-ui 0.3.0 sha256:ac12cd2b633998ed6399c5481fc58d7491ca0bb0330b0832c90a46e5de355efe Generated file: edit the enhancer-ui repo instead.
 const DS = (() => {
@@ -643,11 +643,9 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     :is(.video-player-container, .hls-player-wrapper) .bg-gradient-to-r.from-orange-500 { background-image: none !important; background-color: var(--ds-accent) !important; }
     /* The icon that flashes in the middle on play and pause */
     :is(.video-player-container, .hls-player-wrapper) .w-20.h-20.rounded-full {
-      width: 72px; height: 72px; border: 1px solid var(--ds-line-glass-strong); background: var(--ds-glass-btn); box-shadow: 0 12px 40px rgba(0, 0, 0, .5); color: var(--ds-accent);
+      width: 72px; height: 72px; background: color-mix(in srgb, var(--ds-accent) 90%, transparent); box-shadow: 0 12px 40px rgba(0, 0, 0, .5); color: #fff;
     }
-    :is(.video-player-container, .hls-player-wrapper) .w-20.h-20.rounded-full svg { color: inherit; font-size: 32px !important; }
-    :is(.video-player-container, .hls-player-wrapper) button[title^="Play/Pause"] { border-radius: 50%; background: var(--ds-accent) !important; color: var(--ds-on-accent); }
-    :is(.video-player-container, .hls-player-wrapper) button[title^="Play/Pause"]:hover { filter: brightness(1.1); }
+    :is(.video-player-container, .hls-player-wrapper) .w-20.h-20.rounded-full svg { color: inherit; font-size: 32px !important; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
     /* Mobile skip buttons on the player: hover uses the accent color */
     button[title^="Skip "]:hover { background-color: color-mix(in srgb, var(--pmv-accent) 80%, transparent) !important; }
     :is(.video-player-container, .hls-player-wrapper) .shadow-orange-500\\/30 { box-shadow: 0 0 10px color-mix(in srgb, var(--pmv-accent) 45%, transparent) !important; }
