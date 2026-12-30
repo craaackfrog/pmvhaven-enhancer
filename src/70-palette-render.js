@@ -125,26 +125,19 @@
         ico = palEl('div', 'pmv-pal-ico');
         ico.appendChild(palIcon(r.icon || 'cmd', 16));
         title = r.label;
-        sub = r.hint || '';
-        break;
-      }
-      case 'sec': {
-        ico = palEl('div', 'pmv-pal-ico');
-        ico.appendChild(palIcon(TOAST_ICONS.sliders, 16));
-        title = r.label;
-        sub = r.sub;
+        sub = r.sub || '';
         break;
       }
       case 'back': {
         ico = palEl('div', 'pmv-pal-ico');
-        ico.appendChild(palIcon('left', 16));
+        ico.appendChild(palIcon('back', 16));
         title = r.label;
-        sub = 'Commands';
+        sub = r.sub;
         break;
       }
       case 'set': {
         ico = palEl('div', 'pmv-pal-ico');
-        ico.appendChild(palIcon(TOAST_ICONS.sliders, 16));
+        ico.appendChild(palIcon(r.item.icon || iconPathsFor(r.item.k), 16));
         title = r.label;
         sub = r.sub;
         break;
@@ -187,23 +180,19 @@
     if (ico) el.appendChild(ico);
     if (thumb) el.appendChild(thumb);
     const txt = palEl('div', 'pmv-pal-txt');
-    txt.append(palEl('div', 'pmv-pal-t', title), palEl('div', 'pmv-pal-s', sub));
+    txt.appendChild(palEl('div', 'pmv-pal-t', title));
+    if (sub) txt.appendChild(palEl('div', 'pmv-pal-s', sub));
+    if (r.t === 'set' && r.item.font) txt.firstChild.style.setProperty('font-family', cssFont(r.item.font), 'important');
     el.appendChild(txt);
-    if ((r.t === 'cmd' || r.t === 'set') && r.on) {
-      el.appendChild(palSwitch('list:' + palKey(r), title, !!r.on(), () => {
-        PAL.touched = true;
-        if (PAL.index !== i) palSelect(i, false);
-        palActivate();
-      }));
-    } else if (r.t === 'set') {
-      el.appendChild(palEl('span', 'pmv-pal-state', palSetValueText(r.item)));
+    if (r.t === 'set') {
+      el.appendChild(palControl(r, i));
     } else if (r.t === 'ach') {
       const un = isUnlocked(r.a.id);
       let cur = 0;
       try { cur = Number(r.a.value()) || 0; } catch (_) { cur = 0; }
       el.appendChild(palEl('span', 'pmv-pal-state' + (un ? ' on' : ''), un ? 'Unlocked' : formatAchProgress(cur, r.a.target || 1)));
     }
-    if (r.t === 'sec' || r.t === 'view' || r.t === 'more') {
+    if (r.t === 'view' || r.t === 'more') {
       const chev = palIcon('right', 16);
       chev.classList.add('pmv-pal-chev');
       el.appendChild(chev);
@@ -214,7 +203,14 @@
     }
 
     // The search field keeps the focus, so the arrow keys go on working after a click
-    el.addEventListener('click', () => { PAL.touched = true; PAL.input.focus(); if (PAL.index === i) palActivate(); else palSelect(i, false); });
+    el.addEventListener('click', () => {
+      PAL.touched = true;
+      PAL.input.focus();
+      const wasSelected = PAL.index === i;
+      if (!wasSelected) palSelect(i, false);
+      // Settings and commands run at once, like their controls. A value only changes on its control.
+      if (!palAdjustable(r) && (wasSelected || PAL.mode === '>' || r.found)) palActivate();
+    });
     return el;
   }
 
@@ -223,7 +219,7 @@
     const prev = keepSel && PAL.rows[PAL.index] ? palKey(PAL.rows[PAL.index]) : null;
     PAL.rows = palRows();
     if (PAL.mode === '>') palModeUi({ prefix: '>' }); // the chip names the open page
-    let idx = PAL.rows.findIndex(r => !r.skip);
+    let idx = PAL.rows.findIndex(r => !r.skip && !r.found);
     if (prev) {
       const j = PAL.rows.findIndex(r => !r.skip && palKey(r) === prev);
       if (j >= 0) idx = j;
@@ -341,24 +337,17 @@
       return;
     }
     switch (r.t) {
-      case 'sec': {
-        d.appendChild(palIcon(TOAST_ICONS.sliders, 30));
-        d.appendChild(palEl('div', 'pmv-pal-title', r.label));
-        d.appendChild(palEl('div', 'pmv-pal-hint', palSectionById(r.id).items.map(i => i.label).join(', ') + '.'));
-        return;
-      }
       case 'back': {
-        if (PAL.view === 'info') return palInfoPanel(d);
         if (PAL.view === 'ach') return palAchGrid(d);
-        d.append(palEl('div', 'pmv-pal-title', r.label), palEl('div', 'pmv-pal-hint', 'Return to commands.'));
+        d.append(palEl('div', 'pmv-pal-title', r.label), palEl('div', 'pmv-pal-hint', 'Return to ' + r.sub.toLowerCase() + '.'));
         return;
       }
       case 'view': {
-        if (r.id === 'info') return palInfoPanel(d);
         if (r.id === 'watched') return palWatchedPanel(d);
         if (r.id === 'ach') return palAchGrid(d);
         d.appendChild(palIcon(r.icon || TOAST_ICONS.info, 30));
         d.appendChild(palEl('div', 'pmv-pal-title', r.label));
+        d.appendChild(palEl('div', 'pmv-pal-hint', r.desc));
         return;
       }
       case 'ach': {
@@ -372,7 +361,6 @@
         return;
       }
       case 'set': {
-        if (r.secId === 'info') return palInfoPanel(d);
         palSettingDetail(d, r.item);
         return;
       }
@@ -416,7 +404,7 @@
       case 'cmd': {
         d.appendChild(palIcon(r.icon || 'cmd', 30));
         d.appendChild(palEl('div', 'pmv-pal-title', r.label));
-        d.appendChild(palEl('div', 'pmv-pal-hint', r.hint === 'Enhancer' || !r.hint ? 'Enhancer command' : 'Opens ' + r.hint + ' in a new tab.'));
+        d.appendChild(palEl('div', 'pmv-pal-hint', r.desc));
         return;
       }
       case 'recent':

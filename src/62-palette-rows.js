@@ -25,7 +25,7 @@
   }
 
   function palKey(r) {
-    if (r.t === 'set') return 'set:' + (r.item.k || r.item.label);
+    if (r.t === 'set') return 'set:' + (r.item.id || r.item.k || r.item.label);
     if (r.t === 'video') return 'video:' + (r.v && r.v._id);
     if (r.t === 'more') return 'more:' + r.kind;
     return r.t + ':' + (r.name || r.tag || r.q || r.label || r.url || r.title || '');
@@ -315,25 +315,26 @@
       return out;
     }
 
-    // Settings: one section open (with a back row), or the section list / search results
-    if (only === 'cmd' && PAL.view === 'ach') {
-      out.push({ t: 'back', label: 'Back' });
-      const hits2 = ACHIEVEMENTS.filter(x => !q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q));
-      group('Progress', [{ skip: true, t: 'status', label: `${ACHIEVEMENTS.filter(x => isUnlocked(x.id)).length} of ${ACHIEVEMENTS.length} unlocked` }]);
-      group('Unlocked', hits2.filter(x => isUnlocked(x.id)).map(palAchRow));
-      group('Locked', hits2.filter(x => !isUnlocked(x.id)).map(palAchRow));
-      return out;
-    }
-    if (only === 'cmd' && (PAL.settingsView || PAL.view)) {
-      const sec = PAL.view ? palSectionById(PAL.view) : palSectionById(PAL.settingsView);
-      if (sec) {
-        out.push({ t: 'back', label: 'Back' });
-        const items = sec.items.filter(i => !q || i.label.toLowerCase().includes(q));
-        group(sec.title, items.map(i => palSetRow(i, sec.id)));
+    // Pages of the ">" mode. Typing searches from any page; on Achievements it filters them.
+    if (only === 'cmd') {
+      const back = { t: 'back', label: 'Back', sub: PAL.view === 'font' ? 'Settings' : 'Commands' };
+      if (PAL.view === 'ach') {
+        out.push(back);
+        const hits = ACHIEVEMENTS.filter(x => !q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q));
+        group('Progress', [{ skip: true, t: 'status', label: `${ACHIEVEMENTS.filter(x => isUnlocked(x.id)).length} of ${ACHIEVEMENTS.length} unlocked` }]);
+        group('Unlocked', hits.filter(x => isUnlocked(x.id)).map(palAchRow));
+        group('Locked', hits.filter(x => !isUnlocked(x.id)).map(palAchRow));
         return out;
       }
-      PAL.settingsView = null;
-      PAL.view = null;
+      if (!q && PAL.view) {
+        out.push(back);
+        if (PAL.view === 'font') group('Fonts', palFontRows());
+        else palSettingSections().forEach(s => group(s.title, s.items.map(palSetRow)));
+        return out;
+      }
+      palFind(q).forEach(g => group(g.label, g.rows));
+      if (!out.length) out.push({ skip: true, t: 'empty', label: 'No matches' });
+      return out;
     }
 
     // Model profile flow (prototype slide 2)
@@ -413,6 +414,8 @@
         if (models.length) group('Models', models.slice(0, 5));
         const hist = palHistory(q, { full: false });
         if (hist.length) group('History', hist);
+        // `found` rows are never picked by default: Enter on a plain search is for videos
+        group('Commands and settings', palFindTop(q).map(r => ({ ...r, found: true })));
       }
     }
 
@@ -430,17 +433,6 @@
       group(bits.length ? ('Videos · ' + bits.join(' · ')) : 'Videos', vrows);
     }
     if (only === 'tag' || (!only && q)) group('Tags', palTags(q, only === 'tag'));
-    if (only === 'cmd') group('Settings', palSettingsRootRows(q));
-    if (only === 'cmd') {
-      const unlockedN = ACHIEVEMENTS.filter(x => isUnlocked(x.id)).length;
-      const views = [
-        { t: 'view', id: 'ach', label: 'Achievements', sub: unlockedN + ' of ' + ACHIEVEMENTS.length + ' unlocked', icon: TROPHY_ICON },
-        { t: 'view', id: 'info', label: 'Info & backup', sub: 'Version, stats and backup', icon: TOAST_ICONS.info },
-      ];
-      group('More', views.filter(v => !q || v.label.toLowerCase().includes(q)));
-    }
-    // Command toggles/nav only in ">" mode — not on the home screen
-    if (only === 'cmd') palCommandGroups(q).forEach(g => group(g.label, g.rows));
     if (!p.prefix && !q) group('Recent searches', GM_getValue(SEARCH_HISTORY_KEY, []).slice(0, 6).map(x => ({ t: 'recent', q: x })), { clear: true });
     if (!out.some(r => !r.skip)) {
       out.push({ skip: true, t: 'empty', label: q || p.prefix ? 'No matches' : 'Start typing to search' });
@@ -553,10 +545,9 @@
       case 'tag': return 'Search tag';
       case 'music': return 'Search track';
       case 'cmd': return 'Run';
-      case 'sec': return 'Open';
       case 'view': return 'Open';
       case 'back': return 'Back';
-      case 'set': return r.item.t === 'bool' ? 'Toggle' : (r.item.t === 'range' || r.item.t === 'enum') ? 'Adjust' : r.item.t === 'act' ? 'Run' : r.item.t === 'info' ? '' : 'Edit';
+      case 'set': return { bool: 'Toggle', enum: 'Next', color: 'Next', act: r.item.font ? 'Select' : 'Run', page: 'Open', text: 'Edit', custom: 'Pick' }[r.item.t] || '';
       case 'recent': case 'search': return 'Search in palette';
       default: return '';
     }
