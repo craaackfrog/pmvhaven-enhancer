@@ -215,6 +215,9 @@
     // CSS variables (single source of truth; the static stylesheet only references them)
     root.style.setProperty('--ds-font', cssFont(s.fontFamily));
     root.style.setProperty('--ds-accent', s.accentColor);
+    root.style.setProperty('--pmv-logo-font', logoFont(s.logoFont)[1]);
+    root.style.setProperty('--pmv-logo-weight', logoFont(s.logoFont)[2]);
+    loadLogoFont(s.logoFont);
     root.style.setProperty('--pmv-amb-spread', `${s.ambientSpread}%`);
     root.style.setProperty('--pmv-amb-blur', `${s.ambientBlur}px`);
     root.style.setProperty('--pmv-amb-bright', s.ambientBrightness);
@@ -239,7 +242,6 @@
 
     // Layout / mode classes
     const goon = goonActive();
-    root.classList.toggle('pmv-hide-sidebar', s.hideLeftSidebar);
     root.classList.toggle('pmv-hide-right', s.hideRightColumn);
     root.classList.toggle('pmv-hide-header', s.hideHeader);
     root.classList.toggle('pmv-theater-mode', s.theaterMode);

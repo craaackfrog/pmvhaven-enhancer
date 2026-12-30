@@ -70,7 +70,7 @@
   }
 
   const HOTKEY_HELP = [
-    ['Panel', [['S', 'Left sidebar'], ['R', 'Recommendations'], ['H', 'Header'], ['A', 'Ambient glow'], ['T', 'Theater mode'], ['G', 'Goon mode'], ['P', 'Picture-in-picture'], ['Shift Space', 'Search']]],
+    ['Panel', [['S', 'Site menu'], ['R', 'Recommendations'], ['H', 'Header'], ['A', 'Ambient glow'], ['T', 'Theater mode'], ['G', 'Goon mode'], ['P', 'Picture-in-picture'], ['Shift Space', 'Search']]],
     ['Player', [['← / →', 'Seek back / forward 5s'], ['M', 'Metronome start / stop'], ['B', 'Tap tempo → BPM'], ['X', 'X-Ray spotlight open / close']]],
     ['Queue', [['Q', 'Show / hide queue'], ['[', 'Previous item'], [']', 'Next item'], ['J', 'Queue to top']]],
     ['Goon Mode', [['1 – 8', 'Floating buttons, in panel order']]],

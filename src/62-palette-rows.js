@@ -317,7 +317,7 @@
 
     // Pages of the ">" mode. Typing searches from any page; on Achievements it filters them.
     if (only === 'cmd') {
-      const back = { t: 'back', label: 'Back', sub: PAL.view === 'font' ? 'Settings' : 'Commands' };
+      const back = { t: 'back', label: 'Back', sub: ['font', 'logo'].includes(PAL.view) ? 'Settings' : 'Commands' };
       if (PAL.view === 'ach') {
         out.push(back);
         const hits = ACHIEVEMENTS.filter(x => !q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q));
@@ -329,6 +329,7 @@
       if (!q && PAL.view) {
         out.push(back);
         if (PAL.view === 'font') group('Fonts', palFontRows());
+        if (PAL.view === 'logo') group('Logo fonts', palLogoFontRows());
         else palSettingSections().forEach(s => group(s.title, s.items.map(palSetRow)));
         return out;
       }

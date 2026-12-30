@@ -379,7 +379,7 @@
       achSession.autoHideSec += 1;
       if (achSession.autoHideSec > flagGet('autoHideBestSec', 0)) flagSet('autoHideBestSec', achSession.autoHideSec);
     }
-    if (goonActive() && settings.hideLeftSidebar && settings.hideRightColumn && settings.hideHeader) {
+    if (goonActive() && settings.hideRightColumn && settings.hideHeader) {
       flagSet('fullVoid', 1);
     }
 
