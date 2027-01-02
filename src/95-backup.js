@@ -88,12 +88,13 @@
       if (!xrayState.performers.length && !xrayState.done) return showToast('No performers on screen', 'alert');
       openXraySpotlight();
     },
+    i: () => (vpActive() ? vpToggle() : showToast('Details work on the new video page', 'alert')),
     g: toggle('goonMode'),
     p: () => { try { flagSet('pipUsed', 1); evaluateAchievements(); } catch(_){} togglePiP(); },
     m: () => toggleMetronome(),
     b: () => tapForBpm(),
     '?': () => { try { flagSet('helpOpened', 1); evaluateAchievements(); } catch(_){} toggleHotkeyHelp(); },
-    escape: () => { if (siteMenuOpen()) return setSiteMenu(false); if (xrayIsOpen()) return closeXraySpotlight(); if (hotkeyHelpEl) toggleHotkeyHelp(); },
+    escape: () => { if (siteMenuOpen()) return setSiteMenu(false); if (xrayIsOpen()) return closeXraySpotlight(); if (hotkeyHelpEl) return toggleHotkeyHelp(); vpEscape(); },
     '[': () => { try { flagSet('queueStep', 1); evaluateAchievements(); } catch(_){} stepQueue(-1); },
     ']': () => { try { flagSet('queueStep', 1); evaluateAchievements(); } catch(_){} stepQueue(1); },
     j: () => { try { flagSet('queueTop', 1); evaluateAchievements(); } catch(_){} scrollQueueTop(); },

@@ -39,14 +39,15 @@
         B('sounds', 'Sound effects', 'Soft tones for the palette, X-Ray, favorites, Watch Later, errors and achievements.', { words: 'audio mute' }),
       ]},
       { title: 'Layout', items: [
-        B('hideRightColumn', 'Hide recommendations', 'Hides the suggested videos column.', { ...page, words: 'right column sidebar' }),
+        B('hideRightColumn', 'Hide recommendations', 'Hides the suggested videos column. On the new video page, hides everything below the title.', { ...page, words: 'up next comments cinema right column sidebar' }),
         B('hideHeader', 'Hide header', 'Hides the top bar until the pointer touches the top edge.', page),
         R('headerTopMargin', 'Top space', 'The gap left at the top when the header is hidden.', 'px', { ...page, sub: 'With no header', words: 'margin above content' }),
-        R('pageMargin', 'Side margins', 'Space on each side. Only applies when recommendations are hidden.', 'px', { ...page, sub: 'With no recommendations', words: 'page' }),
+        R('pageMargin', 'Side margins', 'Space on each side. Needs recommendations hidden, except on the new video page.', 'px', { ...page, sub: 'With no recommendations', words: 'page' }),
         R('gridColumns', 'Grid columns', 'Video cards per row. Auto keeps the site\'s own layout.', '', { sub: 'Cards per row', preview: 'grid' }),
         B('perPageProfiles', 'Per-page settings', 'Videos and playlists each keep their own layout, Goon and queue settings.', { words: 'profiles' }),
       ]},
       { title: 'Player', items: [
+        B('videoPage', 'New video page', 'Full-width player, details in a card (I), and more videos in a grid. Off brings back the page of the site.', { words: 'layout redesign' }),
         B('theaterMode', 'Theater mode', 'Widens the player and hides everything around it.', page),
         B('goonMode', 'Goon mode', 'Full-screen player with the action bar. Works on video, playlist and random pages.', goon),
         R('goonVideoSize', 'Video size', 'How much of the screen the player fills in Goon mode.', '%', { ...goon, sub: 'In Goon mode' }),
