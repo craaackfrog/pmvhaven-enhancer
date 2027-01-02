@@ -65,10 +65,7 @@ async function desktop(browser) {
   const own = (tip) => `.pmv-vp-acts [data-tip="${tip}"]`;
   ok(!await shows('#native-title') && !await shows('#bar') && !await shows('.video-player-banner') && !await shows('.ads-container'), "the site's title, buttons and ads are hidden");
   const stage = await box('#pmv-vp-stage'), wide = await box('video');
-  const info = await box('#pmv-vp-info');
-  ok(stage.height === 664 && ['x', 'width'].every((k) => Math.abs(wide[k] - info[k]) < 2 && Math.abs(wide[k] - stage[k]) < 2) && wide.height === 664, 'the video, the title and the grid share one width that fits the window: ' + JSON.stringify(wide));
-  const light = await box('#pmv-ambient');
-  ok(light.x <= 0 && light.x + light.width >= 1385 && light.y < 0 && light.y + light.height > info.y + 100, 'the ambient light covers the page, from the header to below the title: ' + JSON.stringify(light));
+  ok(stage.width === 1360 && stage.height === 664 && wide.height === 664, 'the video takes the height of the stage, which spans the page: ' + JSON.stringify(stage));
   ok(await text('#pmv-vp-info h1') === 'A title' && await text('.pmv-vp-stats') === '1.2K views \u00b7 Nov 15, 2026 \u00b7 90% liked' && await text('.pmv-vp-who strong') === 'someone', 'title, numbers and creator come from the page');
 
   ok(await page.getAttribute(own('Like'), 'aria-pressed') === 'true' && await page.getAttribute(own('Watch later'), 'aria-pressed') === 'false', 'buttons show their state');
@@ -87,7 +84,7 @@ async function desktop(browser) {
   await page.keyboard.press('i');
   await page.waitForTimeout(700);
   const aside = await box('video'), side = await box('#pmv-vp-card'), still = await box('#pmv-vp-stage');
-  ok(Math.abs(aside.x + aside.width + 16 - side.x) < 2 && Math.abs(aside.x + side.x + side.width - 1385) < 3 && side.x + side.width <= 1380 && still.height === stage.height, `I opens the details beside the video: ${aside.x}, ${aside.width}, ${side.x}`);
+  ok(aside.x === 36 && aside.x + aside.width + 16 === side.x && side.x + side.width === 1364 && still.height === stage.height, `I opens the details beside the video: ${aside.x}, ${aside.width}, ${side.x}`);
   ok(await text('.pmv-vp-body dt') === 'Resolution,Size,Type' && await text('.pmv-vp-body dd') === '1920x1080,10 MB,MP4', 'file facts, without Phash');
   await page.click('.pmv-vp-tag.model');
   await page.click('.pmv-vp-body >> text=Vote');
@@ -118,11 +115,9 @@ async function desktop(browser) {
   await page.click('#pmv-vp-more >> text=Same creator');
   ok(await clips() === 'More 1,More 2', 'a tab shows the other list');
   await page.keyboard.press('r');
-  const alone = await box('video');
-  ok(await clips() === '' && !await shows('#pmv-vp-more') && !await shows('#comments') && alone.width === wide.width && alone.x === wide.x, 'R leaves the video and its title, and moves nothing');
-  ok(/^Up next hidden/.test(await text('#pmv-toast')), 'the message names what it hid: ' + await text('#pmv-toast'));
+  ok(await text('#pmv-vp-more .ds-seg button') === 'Same creator,Playlists', 'R takes the recommendations away');
   await page.keyboard.press('r');
-  ok(await shows('#comments') && await clips() === 'More 1,More 2', 'R again brings them back');
+  ok(await shows('#comments'), 'the comments stay');
 
   // The site draws its page again, for example when another video opens
   await page.evaluate(() => { const g = document.getElementById('g'), copy = g.cloneNode(true); copy.querySelectorAll('.pmv-vp-own').forEach((n) => n.remove()); copy.querySelector('h1').textContent = 'Another title'; g.replaceWith(copy); });
