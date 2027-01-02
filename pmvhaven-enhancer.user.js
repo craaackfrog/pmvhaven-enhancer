@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PMVHaven Enhancer
 // @namespace    pmvhaven-enhancer
-// @version      4.19.0
+// @version      4.19.1
 // @description  PMVHaven layout, player, search, X-Ray, metronome, session goals, tap-to-BPM
 // @author       crackfrog
 // @match        https://pmvhaven.com/*
@@ -22,7 +22,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '4.19.0';
+  const VERSION = '4.19.1';
 
 // enhancer-ui 0.3.0 sha256:ac12cd2b633998ed6399c5481fc58d7491ca0bb0330b0832c90a46e5de355efe Generated file: edit the enhancer-ui repo instead.
 const DS = (() => {
@@ -827,7 +827,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     html.pmv-goon-mode:not(.pmv-palette-open) #pmv-toast { bottom: var(--pmv-toast-goon-offset, 96px) !important; }
 
     /* Debug blur: every image and video, for screenshots that can be shared. The logo stays; the ambient canvas has its own blur. */
-    html.pmv-debug-blur :is(img, canvas, iframe, [style*="background-image"], [style*="url("]):not(header.header-glass a[href="/"] > img, #pmv-ambient canvas, #pmv-vp-stage img) { filter: blur(var(--pmv-debug-blur)) !important; }
+    html.pmv-debug-blur :is(img, canvas, iframe, [style*="background-image"], [style*="url("]):not(header.header-glass a[href="/"] > img, #pmv-ambient canvas) { filter: blur(var(--pmv-debug-blur)) !important; }
     /* Large media needs more blur to hide as much */
     html.pmv-debug-blur video { filter: blur(calc(var(--pmv-debug-blur) * 3)) !important; }
 
@@ -2361,7 +2361,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
   function describeChange(key, value, offKey = null) {
     let msg;
     if (typeof value === 'boolean') {
-      msg = `${LABELS[key]} ${stateText(key, value)}`;
+      msg = `${key === 'hideRightColumn' && vpActive() ? 'Up next' : LABELS[key]} ${stateText(key, value)}`;
     } else if (key === 'metroSound') {
       msg = `${LABELS[key]}: ${(METRO_SOUNDS.find(x => x[0] === value) || [0, value])[1]}`;
     } else if (typeof value === 'string') {
@@ -2903,9 +2903,13 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     /* Layout */
     html.pmv-vp main.main-content { overflow-x: clip; background: var(--ds-bg-0); } /* clip, not hidden: a scroll box would stop the phone player from sticking */
     html.pmv-vp main.main-content > .p-4 { padding: 16px 20px 48px; }
-    html.pmv-vp :has(> [data-vp="page"]) { max-width: 1800px; }
+    html.pmv-vp :has(> [data-vp="page"]) { max-width: none; }
+    html.pmv-vp { scrollbar-gutter: stable; } /* so hiding what is below the video does not shift it */
+    html.pmv-vp main.main-content { padding-left: var(--pmv-page-margin) !important; padding-right: var(--pmv-page-margin) !important; }
     html.pmv-vp [data-vp="page"] {
-      --vp-h: min(var(--vp-w, 100vw) * .5625, max(420px, 100vh - var(--vp-chrome)));
+      /* One width for everything: the widest video that leaves room for its title. --vp-w is the room there is */
+      --vp-h: min(var(--vp-w, 100vw) * .5625, max(420px, 100vh - var(--vp-chrome))); --vp-v: calc(var(--vp-h) * 1.77778);
+      box-sizing: border-box; width: min(100%, var(--vp-v)) !important; max-width: none !important; margin: 0 auto;
       position: relative; display: grid !important; grid-template: repeat(6, auto) / minmax(0, 1fr) !important; gap: 0 !important; transition: none !important;
       color: var(--ds-text-1); font-size: 13px; line-height: 1.45;
     }
@@ -2916,12 +2920,19 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
 
     /* Above the ambient light, which spreads past the player */
     #pmv-vp-info { z-index: 3; }
+    html.pmv-vp-alone :is(#pmv-vp-more, [data-vp="page"] [data-vp-list], [data-vp="page"] [data-vp="plmore"], [data-vp="page"] [data-vp="comments"]) { display: none !important; }
     html.pmv-vp :is(#pmv-vp-more, [data-vp-list], [data-vp="plmore"], [data-vp="comments"]) { z-index: 1; }
 
-    /* Stage: its height never changes, so opening the details does not move the page */
-    #pmv-vp-stage { grid-area: 1 / 1; position: relative; height: var(--vp-h); overflow: hidden; border-radius: var(--vp-r); background: var(--ds-bg-media); }
-    #pmv-vp-stage img { position: absolute; inset: -20%; width: 140%; max-width: none; height: 140%; object-fit: cover; filter: blur(72px) brightness(.5) saturate(1.5); opacity: .8; }
-    html.pmv-vp [data-vp="player"] { grid-area: 1 / 1; z-index: 1; place-self: center; width: min(var(--vp-w, 100vw), var(--vp-h) * 1.77778); aspect-ratio: 16 / 9; }
+    /* The row of the player. Its height never changes, so opening the details does not move the page */
+    #pmv-vp-stage { grid-area: 1 / 1; position: relative; z-index: 0; height: var(--vp-h); pointer-events: none; }
+    /* Ambient light: as wide as the window, from above the header down past the title, where it fades out */
+    #pmv-vp-stage > #pmv-ambient {
+      top: -140px; bottom: calc(var(--pmv-amb-spread) * -2); left: calc(50% - 50vw); width: 100vw; height: auto; border-radius: 0; --lit: linear-gradient(to bottom, #000 55%, rgba(0, 0, 0, .86) 65%, rgba(0, 0, 0, .55) 76%, rgba(0, 0, 0, .22) 87%, rgba(0, 0, 0, .06) 95%, transparent);
+      -webkit-mask-image: var(--lit); mask-image: var(--lit);
+    }
+    /* Larger than its box, or the blur would draw a dark frame inside the edges */
+    #pmv-vp-stage > #pmv-ambient canvas { position: absolute; top: calc(var(--pmv-amb-blur) * -2); left: calc(var(--pmv-amb-blur) * -2); width: calc(100% + var(--pmv-amb-blur) * 4); max-width: none; height: calc(100% + var(--pmv-amb-blur) * 4); }
+    html.pmv-vp [data-vp="player"] { grid-area: 1 / 1; z-index: 1; place-self: center; width: min(100%, var(--vp-v)); aspect-ratio: 16 / 9; }
     html.pmv-vp [data-vp="player"], html.pmv-vp [data-vp="player"] .w-full.bg-black { border-radius: var(--vp-r); }
     html.pmv-vp [data-vp-move] [data-vp="player"] { transition: width var(--ds-t-move) var(--ds-ease), translate var(--ds-t-move) var(--ds-ease); }
     html.pmv-vp [data-vp="player"]:not(:has(.hls-player-fullscreen)) :is(video, .pmv-xr-box) { border-radius: var(--vp-r); }
@@ -3005,9 +3016,10 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     #pmv-vp-menu svg { color: var(--ds-text-3); }
     .pmv-vp-own [hidden] { display: none !important; }
 
-    /* Details: the card floats in the stage and the video moves aside */
-    #pmv-vp-card, html.pmv-vp [data-vp="fun"] { grid-area: 1 / 1; z-index: 2; place-self: start end; box-sizing: border-box; width: 400px; }
-    #pmv-vp-card { display: flex; flex-direction: column; height: calc(var(--vp-h) - 32px); margin: 16px; overflow: hidden; border: 1px solid var(--ds-line-glass); border-radius: var(--ds-r-card); background: var(--ds-glass-card); box-shadow: var(--ds-shadow-card); backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%); visibility: hidden; opacity: 0; translate: 24px 0; transition: translate var(--ds-t-move) var(--ds-ease), opacity var(--ds-t-enter), visibility 0s linear var(--ds-t-move); }
+    /* Details: a card beside the video. The two are centered together, and the video gets smaller only if they do not fit */
+    html.pmv-vp [data-vp="page"] { --vp-in: min(var(--vp-v), var(--vp-w, 100vw) - 416px); --vp-side: calc(50% + var(--vp-in) / 2 - 192px); }
+    #pmv-vp-card, html.pmv-vp [data-vp="fun"] { grid-area: 1 / 1; z-index: 2; place-self: start; box-sizing: border-box; width: 400px; }
+    #pmv-vp-card { display: flex; flex-direction: column; height: var(--vp-h); margin: 0 0 0 var(--vp-side); overflow: hidden; border: 1px solid var(--ds-line-glass); border-radius: var(--ds-r-card); background: var(--ds-glass-card); box-shadow: var(--ds-shadow-card); backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%); visibility: hidden; opacity: 0; translate: 24px 0; transition: translate var(--ds-t-move) var(--ds-ease), opacity var(--ds-t-enter), visibility 0s linear var(--ds-t-move); }
     html.pmv-vp-open #pmv-vp-card { visibility: visible; opacity: 1; translate: none; transition-delay: 0s; }
     #pmv-vp-card header { flex: none; display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 60px; padding: 0 14px 0 20px; border-bottom: 1px solid var(--ds-line-glass); }
     #pmv-vp-card header h2 { flex: 1; margin: 0; color: #fff; font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
@@ -3028,7 +3040,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     .pmv-vp-facts dd { margin: 2px 0 0; color: #fff; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
     .pmv-vp-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
     /* The site's own block for FunScripts and toys, shown in the card */
-    html.pmv-vp [data-vp="fun"] { display: none; z-index: 3; height: calc(var(--vp-h) - 94px); margin: 77px 16px 0 !important; padding: 16px 20px 20px; overflow-y: auto; border-radius: 0 0 var(--ds-r-card) var(--ds-r-card); background: none; scrollbar-width: thin; }
+    html.pmv-vp [data-vp="fun"] { display: none; z-index: 3; height: calc(var(--vp-h) - 62px); margin: 61px 0 0 var(--vp-side) !important; padding: 16px 20px 20px; overflow-y: auto; border-radius: 0 0 var(--ds-r-card) var(--ds-r-card); background: none; scrollbar-width: thin; }
     html.pmv-vp-open.pmv-vp-fun [data-vp="fun"] { display: block; }
     html.pmv-vp-fun .pmv-vp-body { visibility: hidden; }
 
@@ -3059,7 +3071,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     html.pmv-vp [data-vp="comments"] { grid-area: 6 / 1; box-sizing: border-box; width: 100%; max-width: 900px; margin-top: 40px !important; padding: 20px; border: 1px solid var(--ds-line-glass); border-radius: var(--ds-r-box); background: var(--ds-bg-1); }
 
     @media (min-width: 901px) {
-      html.pmv-vp-open [data-vp="player"] { --vp-in: min(var(--vp-w) - 448px, (var(--vp-h) - 32px) * 1.77778); width: var(--vp-in); translate: -208px 0; }
+      html.pmv-vp-open [data-vp="player"] { width: var(--vp-in); translate: -208px 0; }
     }
     /* Phone: the player stays under the header, and the details are a sheet below it */
     @media (max-width: 900px) {
@@ -3067,7 +3079,6 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
       html.pmv-vp main.main-content > .p-4 { padding: 0 0 32px; }
       html.pmv-vp [data-vp="page"] { --vp-h: calc(var(--vp-w, 100vw) * .5625); }
       html.pmv-vp [data-vp="player"] { position: sticky !important; top: var(--vp-top); z-index: 20; grid-row: 1 / -1; align-self: start; }
-      #pmv-vp-stage img { display: none; }
       html.pmv-vp .controls-bar-wrapper > .px-4 { padding: 0 8px; }
       html.pmv-vp .controls-bar-wrapper > .bg-gradient-to-t { padding: 0 8px 4px; }
       html.pmv-vp .controls-bar-wrapper > .bg-gradient-to-t > div > button, html.pmv-vp .controls-bar-wrapper > .bg-gradient-to-t > div > div > button { min-width: 44px; height: 44px; }
@@ -3179,7 +3190,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     add(box, 'player');
     const card = (root, href) => root && [...root.querySelectorAll(`a[href^="${href}"]:not(.ad-link)`)].find((a) => a.querySelector('h4'));
     const side = col.nextElementSibling;
-    if (!settings.hideRightColumn && !settings.theaterMode) add(card(side && !side.classList.contains('pmv-vp-own') ? side : null, '/video/')?.parentElement, 'list', 'foryou');
+    if (!settings.theaterMode) add(card(side && !side.classList.contains('pmv-vp-own') ? side : null, '/video/')?.parentElement, 'list', 'foryou');
     for (const h3 of col.querySelectorAll('h3')) {
       const text = vpText(h3), block = h3.parentElement.parentElement;
       if (/^Comments/.test(text)) add(h3.closest('.p-4'), 'comments');
@@ -3201,9 +3212,6 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     const own = (tag, id) => { const n = palEl(tag, 'pmv-vp-own ds-root'); n.id = id; return n; };
     const act = (index, icon, label, cls = '') => vpButton(('pmv-vp-ico ' + cls).trim(), icon, label, () => vpAct(index));
     const ui = { stage: own('div', 'pmv-vp-stage'), info: own('section', 'pmv-vp-info'), card: own('aside', 'pmv-vp-card'), more: own('div', 'pmv-vp-more') };
-    ui.back = palEl('img');
-    ui.back.alt = '';
-    ui.stage.append(ui.back);
 
     ui.title = palEl('h1');
     ui.who = palEl('div', 'pmv-vp-who');
@@ -3245,8 +3253,19 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     ui.peekImg.alt = '';
     ui.peekTime = palEl('span');
     ui.peek.append(ui.peekImg, ui.peekTime);
-    ui.size = new ResizeObserver(([entry]) => entry.target.style.setProperty('--vp-w', entry.contentRect.width + 'px'));
+    ui.size = new ResizeObserver(([entry]) => VP.grid.style.setProperty('--vp-w', entry.contentRect.width + 'px'));
     return ui;
+  }
+
+  /** Moves the ambient light from the player's box to the page, so it stays when the player moves, and starts it with the poster. */
+  function vpLight(video) {
+    const ui = VP.ui, light = document.getElementById('pmv-ambient');
+    if (light && light.parentElement !== ui.stage) ui.stage.replaceChildren(light);
+    if (!light || !video?.poster || ui.poster === video.poster) return;
+    ui.poster = video.poster;
+    const img = new Image();
+    img.onload = () => { if (ui.poster === img.src && video.readyState < 2 && ambientCtx) ambientCtx.drawImage(img, 0, 0, ambientCanvas.width, ambientCanvas.height); };
+    img.src = video.poster;
   }
 
   const vpRandom = () => VP.col.querySelector('button[title="Load another random video"]');
@@ -3317,7 +3336,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
   function vpSyncInfo() {
     const ui = VP.ui, col = VP.col;
     vpSetText(ui.title, vpText(col.querySelector('h1')));
-    vpPut(ui.back, 'src', col.querySelector('video')?.poster || null);
+    vpLight(col.querySelector('video'));
 
     const bar = vpBar(), rows = bar ? [...bar.parentElement.querySelectorAll('.whitespace-nowrap > span')].map(vpText) : [];
     const like = vpNative(0), dislike = vpNative(1);
@@ -3526,11 +3545,17 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
     root.classList.toggle('pmv-vp', !!found);
     root.classList.toggle('pmv-vp-open', !!found && VP.open);
     root.classList.toggle('pmv-vp-fun', !!found && VP.fun);
-    if (!found) { vpMenu(false); return; }
+    root.classList.toggle('pmv-vp-alone', !!found && settings.hideRightColumn);
+    if (!found) {
+      vpMenu(false);
+      const light = VP.ui?.stage.querySelector('#pmv-ambient'), host = document.getElementById('pmv-ambient-host');
+      if (light && host) host.prepend(light);
+      return;
+    }
     const first = !VP.ui;
     if (first) VP.ui = vpBuild();
     const ui = VP.ui;
-    if (VP.grid !== found.grid) { ui.size.disconnect(); ui.size.observe(found.grid); }
+    if (VP.grid !== found.grid) { ui.size.disconnect(); ui.size.observe(found.grid.parentElement); }
     VP.grid = found.grid;
     VP.col = found.col;
     if (first) vpFun(false);
@@ -6708,10 +6733,10 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
         B('sounds', 'Sound effects', 'Soft tones for the palette, X-Ray, favorites, Watch Later, errors and achievements.', { words: 'audio mute' }),
       ]},
       { title: 'Layout', items: [
-        B('hideRightColumn', 'Hide recommendations', 'Hides the suggested videos column.', { ...page, words: 'right column sidebar' }),
+        B('hideRightColumn', 'Hide recommendations', 'Hides the suggested videos column. On the new video page, hides everything below the title.', { ...page, words: 'up next comments cinema right column sidebar' }),
         B('hideHeader', 'Hide header', 'Hides the top bar until the pointer touches the top edge.', page),
         R('headerTopMargin', 'Top space', 'The gap left at the top when the header is hidden.', 'px', { ...page, sub: 'With no header', words: 'margin above content' }),
-        R('pageMargin', 'Side margins', 'Space on each side. Only applies when recommendations are hidden.', 'px', { ...page, sub: 'With no recommendations', words: 'page' }),
+        R('pageMargin', 'Side margins', 'Space on each side. Needs recommendations hidden, except on the new video page.', 'px', { ...page, sub: 'With no recommendations', words: 'page' }),
         R('gridColumns', 'Grid columns', 'Video cards per row. Auto keeps the site\'s own layout.', '', { sub: 'Cards per row', preview: 'grid' }),
         B('perPageProfiles', 'Per-page settings', 'Videos and playlists each keep their own layout, Goon and queue settings.', { words: 'profiles' }),
       ]},
@@ -9665,7 +9690,7 @@ return { VERSION, CSS, el, footer, bindTips, hideTip, range, setRange, info };
   }
 
   const HOTKEY_HELP = [
-    ['Panel', [['S', 'Site menu'], ['R', 'Recommendations'], ['H', 'Header'], ['A', 'Ambient glow'], ['T', 'Theater mode'], ['G', 'Goon mode'], ['P', 'Picture-in-picture'], ['Shift Space', 'Search']]],
+    ['Panel', [['S', 'Site menu'], ['R', 'Recommendations / Up next'], ['H', 'Header'], ['A', 'Ambient glow'], ['T', 'Theater mode'], ['G', 'Goon mode'], ['P', 'Picture-in-picture'], ['Shift Space', 'Search']]],
     ['Player', [['I', 'Video details'], ['← / →', 'Seek back / forward 5s'], ['M', 'Metronome start / stop'], ['B', 'Tap tempo → BPM'], ['X', 'X-Ray spotlight open / close']]],
     ['Queue', [['Q', 'Show / hide queue'], ['[', 'Previous item'], [']', 'Next item'], ['J', 'Queue to top']]],
     ['Goon Mode', [['1 – 8', 'Floating buttons, in panel order']]],
