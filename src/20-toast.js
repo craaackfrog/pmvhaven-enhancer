@@ -207,7 +207,7 @@
   function describeChange(key, value, offKey = null) {
     let msg;
     if (typeof value === 'boolean') {
-      msg = `${key === 'hideRightColumn' && vpActive() ? 'Up next' : LABELS[key]} ${stateText(key, value)}`;
+      msg = `${LABELS[key]} ${stateText(key, value)}`;
     } else if (key === 'metroSound') {
       msg = `${LABELS[key]}: ${(METRO_SOUNDS.find(x => x[0] === value) || [0, value])[1]}`;
     } else if (typeof value === 'string') {

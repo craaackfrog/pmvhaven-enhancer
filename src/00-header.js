@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PMVHaven Enhancer
 // @namespace    pmvhaven-enhancer
-// @version      4.19.1
+// @version      4.19.2
 // @description  PMVHaven layout, player, search, X-Ray, metronome, session goals, tap-to-BPM
 // @author       crackfrog
 // @match        https://pmvhaven.com/*
@@ -22,5 +22,5 @@
 (function () {
   'use strict';
 
-  const VERSION = '4.19.1';
+  const VERSION = '4.19.2';
 
