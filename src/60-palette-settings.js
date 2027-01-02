@@ -47,6 +47,7 @@
         B('perPageProfiles', 'Per-page settings', 'Videos and playlists each keep their own layout, Goon and queue settings.', { words: 'profiles' }),
       ]},
       { title: 'Player', items: [
+        B('videoPage', 'New video page', 'Full-width player, details in a card (I), and more videos in a grid. Off brings back the page of the site.', { words: 'layout redesign' }),
         B('theaterMode', 'Theater mode', 'Widens the player and hides everything around it.', page),
         B('goonMode', 'Goon mode', 'Full-screen player with the action bar. Works on video, playlist and random pages.', goon),
         R('goonVideoSize', 'Video size', 'How much of the screen the player fills in Goon mode.', '%', { ...goon, sub: 'In Goon mode' }),

@@ -47,6 +47,7 @@
         queued = false;
         syncPlaylistDom();
         syncHeader();
+        syncVideoPage();
         if (goonActive()) markGoonActionBar();
         if (settings.ambientMode) handleAmbient();
       });

@@ -31,8 +31,8 @@
   ];
 
   /** Clicks the Nth floating goon button (0-based), if it is visible. */
-  function clickGoonButton(index) {
-    const host = document.getElementById('pmv-goon-actions-host') || findActionBar();
+  function clickGoonButton(index, from) {
+    const host = from || document.getElementById('pmv-goon-actions-host') || findActionBar();
     if (!host) return showToast('No action buttons on this page', 'alert');
     const btn = [...host.querySelectorAll(':scope > button')]
       .find(b => GOON_BTN_MATCH[index]((b.getAttribute('title') || '') + ' ' + (b.textContent || '')));
@@ -44,7 +44,9 @@
     const icon = btn.querySelector('svg');
     btn.click();
     if (cfg.sfx) sfx(cfg.sfx[undoing ? 1 : 0]);
-    showToast(message, null, { iconNode: icon ? icon.cloneNode(true) : null, tone: cfg.tone });
+    const page = location.pathname;
+    const undo = undoing && cfg.off ? () => { if (location.pathname === page) clickGoonButton(index); } : undefined;
+    showToast(message, null, { iconNode: icon ? icon.cloneNode(true) : null, tone: cfg.tone, undo });
   }
 
   /** The queue list on playlist pages and its item rows. */
@@ -71,7 +73,7 @@
 
   const HOTKEY_HELP = [
     ['Panel', [['S', 'Site menu'], ['R', 'Recommendations'], ['H', 'Header'], ['A', 'Ambient glow'], ['T', 'Theater mode'], ['G', 'Goon mode'], ['P', 'Picture-in-picture'], ['Shift Space', 'Search']]],
-    ['Player', [['← / →', 'Seek back / forward 5s'], ['M', 'Metronome start / stop'], ['B', 'Tap tempo → BPM'], ['X', 'X-Ray spotlight open / close']]],
+    ['Player', [['I', 'Video details'], ['← / →', 'Seek back / forward 5s'], ['M', 'Metronome start / stop'], ['B', 'Tap tempo → BPM'], ['X', 'X-Ray spotlight open / close']]],
     ['Queue', [['Q', 'Show / hide queue'], ['[', 'Previous item'], [']', 'Next item'], ['J', 'Queue to top']]],
     ['Goon Mode', [['1 – 8', 'Floating buttons, in panel order']]],
     ['Other', [['?', 'Show / hide this help'], ['C', 'Session timer show / hide'], ['F / Space', 'Fullscreen / pause (native)']]],

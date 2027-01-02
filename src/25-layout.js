@@ -270,6 +270,7 @@
     syncAutoPip();
     syncPlaylistDom();
     handleAmbient();
+    syncVideoPage(); // last: ambient light puts a box around the player
   }
 
   // ---------------------------------------------------------------------------

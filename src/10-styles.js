@@ -58,6 +58,14 @@
       width: 72px; height: 72px; background: color-mix(in srgb, var(--ds-accent) 90%, transparent); box-shadow: 0 12px 40px rgba(0, 0, 0, .5); color: #fff;
     }
     :is(.video-player-container, .hls-player-wrapper) .w-20.h-20.rounded-full svg { color: inherit; font-size: 32px !important; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
+    /* The bar's play button: an outline that fills its circle on hover. Its name and state come from labelPlayer() */
+    button[data-pmv="play"] { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; background: none; color: #fff; transition: background var(--ds-t-hover), transform var(--ds-t-tap) var(--ds-ease); }
+    button[data-pmv="play"]:hover { background: var(--ds-veil-3) !important; }
+    button[data-pmv="play"]:active { transform: scale(.94); }
+    button[data-pmv="play"] svg { display: none; }
+    button[data-pmv="play"]::before { content: ''; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--pmv-play) center / contain no-repeat; mask: var(--pmv-play) center / contain no-repeat; }
+    button[data-pmv="play"] { --pmv-play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4l14 8-14 8z'/%3E%3C/svg%3E"); }
+    button[data-pmv="play"][data-state="playing"] { --pmv-play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4h3v16H7zM14 4h3v16h-3z'/%3E%3C/svg%3E"); }
     /* Mobile skip buttons on the player: hover uses the accent color */
     button[title^="Skip "]:hover { background-color: color-mix(in srgb, var(--pmv-accent) 80%, transparent) !important; }
     :is(.video-player-container, .hls-player-wrapper) .shadow-orange-500\\/30 { box-shadow: 0 0 10px color-mix(in srgb, var(--pmv-accent) 45%, transparent) !important; }
@@ -229,7 +237,7 @@
     html.pmv-goon-mode:not(.pmv-palette-open) #pmv-toast { bottom: var(--pmv-toast-goon-offset, 96px) !important; }
 
     /* Debug blur: every image and video, for screenshots that can be shared. The logo stays; the ambient canvas has its own blur. */
-    html.pmv-debug-blur :is(img, canvas, iframe, [style*="background-image"], [style*="url("]):not(header.header-glass a[href="/"] > img, #pmv-ambient canvas) { filter: blur(var(--pmv-debug-blur)) !important; }
+    html.pmv-debug-blur :is(img, canvas, iframe, [style*="background-image"], [style*="url("]):not(header.header-glass a[href="/"] > img, #pmv-ambient canvas, #pmv-vp-stage img) { filter: blur(var(--pmv-debug-blur)) !important; }
     /* Large media needs more blur to hide as much */
     html.pmv-debug-blur video { filter: blur(calc(var(--pmv-debug-blur) * 3)) !important; }
 
@@ -243,13 +251,13 @@
     html:root .ads-container { margin-left: 0 !important; }
 
     /* Hiding Right Column State */
-    html.pmv-hide-right .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\],
-    html.pmv-theater-mode .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\],
+    html.pmv-hide-right:not(.pmv-vp) .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\],
+    html.pmv-theater-mode:not(.pmv-vp) .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\],
     html.pmv-goon-mode .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\] {
       grid-template-columns: 1fr 0px !important; gap: 0 !important;
     }
-    html.pmv-hide-right .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\] > :nth-child(2),
-    html.pmv-theater-mode .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\] > :nth-child(2),
+    html.pmv-hide-right:not(.pmv-vp) .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\] > :nth-child(2),
+    html.pmv-theater-mode:not(.pmv-vp) .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\] > :nth-child(2),
     html.pmv-goon-mode .grid.grid-cols-1.lg\\:grid-cols-\\[1fr_400px\\] > :nth-child(2) {
       opacity: 0 !important; width: 0 !important; padding: 0 !important; margin: 0 !important;
       overflow: hidden !important; pointer-events: none !important;
